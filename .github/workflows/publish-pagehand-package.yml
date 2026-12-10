@@ -1,0 +1,63 @@
+name: Publish Pagehand Chrome package
+
+on:
+  push:
+    branches:
+      - release/pagehand-0.3.4-package
+
+permissions:
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify the release archive and prepare the package
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            https://github.com/imlikun/Pagehand/releases/download/pagehand-v0.3.4/Pagehand-0.3.4-chrome.zip \
+            --output "$RUNNER_TEMP/Pagehand-0.3.4-chrome.zip"
+          cd "$RUNNER_TEMP"
+          echo "d62a1f3247e537145c3051820f47e1cb1455ec14e4ef0e98bf47c30f71aed175  Pagehand-0.3.4-chrome.zip" | sha256sum --check
+          mkdir -p pagehand-package/extension
+          unzip -q Pagehand-0.3.4-chrome.zip -d pagehand-package/extension
+          cd pagehand-package
+          cp extension/LICENSE LICENSE
+          node -e "if (require('./extension/manifest.json').version !== '0.3.4') process.exit(1)"
+          cat > package.json <<'EOF'
+          {
+            "name": "@imlikun/pagehand-extension",
+            "version": "0.3.4",
+            "description": "Pagehand Chrome extension with manual takeover and handback",
+            "license": "MIT",
+            "repository": {
+              "type": "git",
+              "url": "git+https://github.com/imlikun/Pagehand.git"
+            },
+            "files": ["extension", "LICENSE"],
+            "publishConfig": {
+              "registry": "https://npm.pkg.github.com"
+            }
+          }
+          EOF
+          cat > README.md <<'EOF'
+          # Pagehand Chrome extension
+
+          Load the package's `extension` directory as an unpacked Chrome extension.
+          The Pagehand CLI is installed separately.
+
+          [Release notes and standalone ZIP](https://github.com/imlikun/Pagehand/releases/tag/pagehand-v0.3.4)
+          EOF
+      - name: Publish to GitHub Packages
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/pagehand-package"
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/pagehand.npmrc"
+          printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          npm publish --ignore-scripts
