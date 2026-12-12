@@ -1694,15 +1694,14 @@ mod tests {
         );
 
         remove_update_leftovers(&exe);
-        assert_eq!(
-            dir_names(tmp.path()),
-            [
-                format!(".ph.exe.new-{own}-2"),
-                format!(".ph.exe.old-{own}-1"),
-                ".other.exe.old-1-1".to_string(),
-                "ph.exe".to_string(),
-            ]
-        );
+        let mut expected = [
+            format!(".ph.exe.new-{own}-2"),
+            format!(".ph.exe.old-{own}-1"),
+            ".other.exe.old-1-1".to_string(),
+            "ph.exe".to_string(),
+        ];
+        expected.sort();
+        assert_eq!(dir_names(tmp.path()), expected);
     }
 
     #[test]
