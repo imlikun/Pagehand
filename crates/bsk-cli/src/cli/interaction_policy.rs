@@ -33,7 +33,7 @@ fn require_daemon_support(
         return Err(CliError::from_rpc(RpcError {
             code: ErrorCode::Unsupported,
             message: format!(
-                "{operation} requires daemon protocol {required_protocol} (connected: {}); update bsk and restart its daemon. Ordinary sessions and browsing remain available",
+                "{operation} requires daemon protocol {required_protocol} (connected: {}); update ph and restart its daemon. Ordinary sessions and browsing remain available",
                 status.protocol_version
             ),
             data: Some(serde_json::json!({

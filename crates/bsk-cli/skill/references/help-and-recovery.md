@@ -4,7 +4,7 @@ With help enabled, request help for login, CAPTCHA, OTP, payment confirmation,
 consent, or after two attempts make no progress:
 
 ```sh
-bsk request-help --session <id> --prompt "Please complete sign-in" --target @e3
+ph request-help --session <id> --prompt "Please complete sign-in" --target @e3
 ```
 
 Use a precise prompt and fresh targets; omit `--target` when no control fits.

@@ -1,4 +1,4 @@
-//! Verify the daemon emits a daily-rotated log file and `bsk logs`
+//! Verify the daemon emits a daily-rotated log file and `ph logs`
 //! surfaces its contents.
 
 #![cfg(unix)]
@@ -28,7 +28,7 @@ fn wait_for_pid_exit(pid: i32, timeout: Duration) -> bool {
 #[test]
 fn daemon_writes_log_and_bsk_logs_prints_them() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
     let out = Command::new(bsk_bin())
@@ -46,7 +46,7 @@ fn daemon_writes_log_and_bsk_logs_prints_them() {
         .args(["logs", "-n", "50"])
         .env("BSK_HOME", &home)
         .output()
-        .expect("bsk logs");
+        .expect("ph logs");
     assert!(logs.status.success());
     let body = String::from_utf8(logs.stdout).unwrap();
     assert!(
@@ -74,12 +74,12 @@ fn daemon_writes_log_and_bsk_logs_prints_them() {
 #[test]
 fn bsk_logs_handles_empty_home_gracefully() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
     let logs = Command::new(bsk_bin())
         .args(["logs"])
         .env("BSK_HOME", &home)
         .output()
-        .expect("bsk logs");
+        .expect("ph logs");
     assert!(logs.status.success());
 }

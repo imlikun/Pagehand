@@ -34,7 +34,7 @@ describe.each(["win32", "linux"])("exited child output draining on %s", (platfor
 
   function setup() {
     const child = new DrainingChild();
-    const runner = createBskRunner("bsk", () => child as unknown as ChildProcess);
+    const runner = createBskRunner("ph", () => child as unknown as ChildProcess);
     return { child, runner };
   }
 
@@ -143,7 +143,7 @@ describe.each(["win32", "linux"])("exited child output draining on %s", (platfor
       new DrainingChild(),
     ];
     const children = [draining, active, other];
-    const runner = createBskRunner("bsk", () => children.shift() as unknown as ChildProcess);
+    const runner = createBskRunner("ph", () => children.shift() as unknown as ChildProcess);
     const first = runner.run(["snapshot"], { tag: "owned" });
     const second = runner.run(["snapshot"], { tag: "owned" });
     const third = runner.run(["snapshot"], { tag: "other" });

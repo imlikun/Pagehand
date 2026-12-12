@@ -22,11 +22,11 @@ use crate::daemon::probe::{self, Probe};
 use crate::daemon::start_error::{DaemonStartFailure, recovery_hint};
 use crate::daemon::state::PROTOCOL_VERSION;
 
-/// Chrome Web Store listing for the browser-skill extension.
+/// Chrome Web Store listing for the Pagehand extension.
 const EXTENSION_STORE_URL: &str =
     "https://chromewebstore.google.com/detail/hhcmgoofomhgciiibhipgmgkgnoenaoi";
 
-/// Edge Add-ons listing for the browser-skill extension.
+/// Edge Add-ons listing for the Pagehand extension.
 const EXTENSION_STORE_URL_EDGE: &str = "https://microsoftedge.microsoft.com/addons/detail/browserskill/emacgiaaaiojkkpkddmmdfhmokgmnikg";
 
 /// Store listings highlighted in repair hints, in the order they appear.
@@ -241,7 +241,7 @@ fn auto_update_check(
         daemon.filter(|(version, _)| *version != installed_version)
     {
         details.push(format!(
-            "the daemon runs bsk {daemon_version}, the installed bsk is {installed_version}"
+            "the daemon runs ph {daemon_version}, the installed ph is {installed_version}"
         ));
         hints.push(if host_managed {
             "restart the daemon in its terminal or supervisor to run the installed version"
@@ -300,7 +300,7 @@ fn describe_update(
         .ok()
         .zip(semver::Version::parse(installed_version).ok())
         .is_some_and(|(target, installed)| target <= installed);
-    let retry = "run `ph update` to try again now, and check `bsk logs` for details";
+    let retry = "run `ph update` to try again now, and check `ph logs` for details";
     match record.result {
         UpdateResult::Succeeded => details.push(format!("{attempt} succeeded")),
         UpdateResult::InProgress
@@ -349,11 +349,11 @@ fn describe_update(
         UpdateResult::Skipped => {
             details.push(match record.skip_reason {
                 Some(SkipReason::HostManaged) => format!(
-                    "bsk {} is available; this daemon belongs to its terminal or supervisor",
+                    "ph {} is available; this daemon belongs to its terminal or supervisor",
                     record.target_version
                 ),
                 Some(SkipReason::NotWritable) | None => format!(
-                    "bsk {} is available, but bsk cannot write next to {}{}",
+                    "ph {} is available, but ph cannot write next to {}{}",
                     record.target_version,
                     record.executable.display(),
                     record
@@ -412,7 +412,7 @@ fn current_state(browser_wait: Duration) -> DaemonState {
 }
 
 fn check_home_writable() -> CheckResult {
-    let name = "bsk home writable";
+    let name = "ph home writable";
     match paths::ensure_bsk_home() {
         Ok(home) => CheckResult::ok(name, home.display().to_string()),
         Err(err) => CheckResult::fail(name, format!("{err:#}"), paths::BSK_HOME_HINT),
@@ -479,7 +479,7 @@ fn skill_check_from_report(report: &crate::skill_install::sync::SyncReport) -> C
         details.push(format!("sync failed for {}: {message}", harness.cli_name()));
     }
     if !details.is_empty() {
-        details.insert(0, format!("bundled bsk v{}", env!("CARGO_PKG_VERSION")));
+        details.insert(0, format!("bundled ph v{}", env!("CARGO_PKG_VERSION")));
     }
     let detail = details.join("; ");
 
@@ -514,7 +514,7 @@ fn check_daemon_running(state: &DaemonState) -> CheckResult {
             name,
             "daemon.json not found",
             if auto_start_enabled() {
-                "run `ph daemon start` or any `bsk` command (daemon is auto-spawned)"
+                "run `ph daemon start` or any `ph` command (daemon is auto-spawned)"
             } else {
                 DaemonStartFailure::AutoStartDisabled.hint()
             },
@@ -527,7 +527,7 @@ fn check_daemon_running(state: &DaemonState) -> CheckResult {
                 info.pid
             ),
             if auto_start_enabled() {
-                "run `ph daemon start`; check `bsk logs` if startup fails"
+                "run `ph daemon start`; check `ph logs` if startup fails"
             } else {
                 DaemonStartFailure::AutoStartDisabled.hint()
             },
@@ -536,7 +536,7 @@ fn check_daemon_running(state: &DaemonState) -> CheckResult {
             name,
             format!("{err:#}"),
             recovery_hint(err).unwrap_or(
-                "check daemon IPC permissions and `bsk logs`; keep existing runtime files",
+                "check daemon IPC permissions and `ph logs`; keep existing runtime files",
             ),
         ),
     }
@@ -581,7 +581,7 @@ fn check_version_compatible(status: Option<&StatusResult>) -> CheckResult {
                 "daemon protocol {} (expected {}), app {}",
                 status.protocol_version, PROTOCOL_VERSION, status.daemon_version
             ),
-            "upgrade or restart bsk so CLI and daemon speak the same protocol version",
+            "upgrade or restart ph so CLI and daemon speak the same protocol version",
         )
     }
 }
@@ -761,7 +761,7 @@ mod m2_tests {
         assert_eq!(check.detail, "query daemon status: IPC fixture failure");
         assert_eq!(
             check.hint.as_deref(),
-            Some("check daemon IPC permissions and `bsk logs`; keep existing runtime files")
+            Some("check daemon IPC permissions and `ph logs`; keep existing runtime files")
         );
     }
 
@@ -788,7 +788,7 @@ mod m2_tests {
             ..UpdateRecord::start(
                 UpdateSource::Daemon,
                 &semver::Version::new(0, 4, 0),
-                std::path::Path::new("/home/u/.local/bin/bsk"),
+                std::path::Path::new("/home/u/.local/bin/ph"),
             )
         }
     }
@@ -815,7 +815,7 @@ mod m2_tests {
 
         let skewed = update_check(None, Some("0.3.0"));
         assert_eq!(skewed.status, CheckStatus::Warning);
-        assert!(skewed.detail.contains("the daemon runs bsk 0.3.0"));
+        assert!(skewed.detail.contains("the daemon runs ph 0.3.0"));
         assert!(skewed.hint.unwrap().contains("ph daemon restart"));
         assert!(!has_failures(&[update_check(None, Some("0.3.0"))]));
 
@@ -911,7 +911,7 @@ mod m2_tests {
         assert!(
             unwritable
                 .detail
-                .contains("cannot write next to /home/u/.local/bin/bsk: permission denied")
+                .contains("cannot write next to /home/u/.local/bin/ph: permission denied")
         );
         assert!(
             unwritable
@@ -1016,7 +1016,7 @@ mod m2_tests {
         assert!(
             check
                 .detail
-                .contains(&format!("bundled bsk v{}", env!("CARGO_PKG_VERSION")))
+                .contains(&format!("bundled ph v{}", env!("CARGO_PKG_VERSION")))
         );
         assert!(check.detail.contains("already matches bundled CLI: pi"));
         assert!(!check.detail.contains("up to date"));

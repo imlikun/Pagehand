@@ -46,7 +46,7 @@
     "daemonVersion": "daemon v{{version}}",
     "extensionVersion": "扩展 v{{version}}",
     "extensionVersionHint": "扩展版本",
-    "daemonVersionHint": "bsk 版本",
+    "daemonVersionHint": "ph 版本",
     "protocolVersion": "协议 v{{version}}",
     "extensionProtocol": "扩展协议 v{{version}}",
     "daemonProtocol": "daemon 协议 v{{version}}",
@@ -76,7 +76,7 @@
       "copyButton": "复制录制指令",
       "copied": "已复制",
       "hintDisconnected": "连接后可用",
-      "promptTemplate": "用 Pagehand 的 `bsk` CLI 录制我接下来的浏览器操作。\n\n步骤：\n1. 执行：{{command}}\n2. 你确认已开始后，我会在打开的窗口里自己操作。\n3. 我点“结束”后，读取写出的 `./trace` 目录包（`trace.json` + `states/`），总结我做了什么。"
+      "promptTemplate": "用 Pagehand 的 `ph` CLI 录制我接下来的浏览器操作。\n\n步骤：\n1. 执行：{{command}}\n2. 你确认已开始后，我会在打开的窗口里自己操作。\n3. 我点“结束”后，读取写出的 `./trace` 目录包（`trace.json` + `states/`），总结我做了什么。"
     },
     "interaction": {
       "title": "自动化设置",
@@ -127,7 +127,7 @@
     "remotePermissionsHint": "服务器可操作独立任务窗口。借用已有标签页时，是否请求确认取决于下方的“自动化设置”。",
     "profile": {
       "hint": "复制后发给 Agent，指定当前浏览器。",
-      "unavailableHint": "将此浏览器个人资料连接到 bsk 后即可复制指令。",
+      "unavailableHint": "将此浏览器个人资料连接到 ph 后即可复制指令。",
       "copyButton": "复制指令",
       "copyFailed": "复制指令失败，请重试。",
       "promptTemplate": "本次任务使用 Pagehand 的浏览器 {{name}}（实例 ID：{{instanceId}}）。为本次任务创建每个新会话时，请使用对应接口：\nCLI：{{command}}\nDeepSeek Harness：{{toolCall}}\n在 DeepSeek Harness 中请使用工具调用，不要另行执行 CLI 命令。\n如果此实例未连接，请停止并让我重新连接此 Profile。不要省略 --browser / browser，也不要切换到其他实例。",
@@ -251,7 +251,7 @@
     "inputRedacted": "输入内容已隐藏",
     "empty": "还没有任务记录。后续通过 Pagehand 执行的操作会显示在这里。",
     "disconnected": "本地服务未连接。启动 Pagehand 本地服务后重试，已有记录仍保存在电脑上。",
-    "unsupported": "当前本地服务尚不支持操作审计，请更新 bsk 后重试。",
+    "unsupported": "当前本地服务尚不支持操作审计，请更新 ph 后重试。",
     "requestFailed": "无法读取或保存审计记录。请检查本地存储，确认任务仍存在且未在执行后重试。",
     "privacyShort": "仅保存在本机，默认保留 30 天。输入内容已隐藏。",
     "privacyFull": "记录仅保存在本机，已结束的任务保留 30 天。输入正文、脚本、页面正文和 URL 路径及参数不保存；目标名称会做基础脱敏。导出包含同样的脱敏记录。",

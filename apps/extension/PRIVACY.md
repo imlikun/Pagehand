@@ -10,7 +10,7 @@ If you have questions about this policy, please open an issue in the project rep
 
 ## 1. What Pagehand Does
 
-Pagehand lets a user-directed AI agent drive a Chromium browser through the `bsk` command-line tool. By default the Extension connects to a daemon on the same computer. Users can instead explicitly pair with a server running `bsk` or a compatible third-party gateway. In that mode, automation data is sent to the selected server. The Extension does not independently call an AI provider.
+Pagehand lets a user-directed AI agent drive a Chromium browser through the `ph` command-line tool. By default the Extension connects to a daemon on the same computer. Users can instead explicitly pair with a server running `ph` or a compatible third-party gateway. In that mode, automation data is sent to the selected server. The Extension does not independently call an AI provider.
 
 ## 2. Single Purpose
 
@@ -30,7 +30,7 @@ Depending on the commands the user (via their AI agent) sends to the selected da
 | **Website debugging evidence** | For the selected tab while capture is active: request URLs, methods, headers, request and response bodies when available, status, timing, errors and related network metadata; console messages; agent actions and supported manual input, click, submission and navigation events; bounded visible page text, form-field values and page/performance context. Configured HTTP rules and replay outcomes are also recorded. | Used to inspect and reproduce website behavior, associate operations with requests and page changes, analyze performance, and review or export debugging history. |
 | **Tab and window metadata** | Tab IDs, URLs, titles and window IDs, including user tabs listed to select a tab for borrowing. | Required to target automation commands at the correct tab/window. |
 | **Local extension storage** | A randomly generated 8-character instance ID, an optional user-supplied label, feature preferences including the audit toggle, and optionally a paired endpoint and device credential. | Used to recognize this browser instance and restore user settings. |
-| **File transfers requested by the agent** | Local files explicitly supplied to `bsk upload`, and the file created by a single `bsk download` action. | Required to attach a task file to a web page or return a browser-generated download to the invoking local agent. |
+| **File transfers requested by the agent** | Local files explicitly supplied to `ph upload`, and the file created by a single `ph download` action. | Required to attach a task file to a web page or return a browser-generated download to the invoking local agent. |
 | **Screenshot exports requested by the user** | Screenshot image data, including full-page captures, and a suggested filename when the user chooses to save an image from the preview. | Used to save the requested image through the browser's Save As dialog. |
 | **OS notifications** | System notifications for tab-borrow approval and agent requests for human assistance. | Used to request per-tab consent when browser confirmation is enabled, or alert the user to a task that needs manual action, such as login or verification, when human-help requests are enabled. |
 
@@ -38,7 +38,7 @@ Depending on the commands the user (via their AI agent) sends to the selected da
 
 - The Extension sends automation results only to the daemon or gateway the user selects. Pagehand's authors do not receive telemetry or operate a mandatory hosted service.
 - The Extension does not independently call LLM, AI or cloud APIs and contains no AI provider API keys.
-- Pagehand does not enumerate the browser's browsing-history database, bookmarks, saved passwords or autofill databases. Website debugging creates its own history of the selected tab's activity during capture; this is separate from the browser's browsing-history database. Download handling supports user-requested screenshot exports and the download initiated by an active local `bsk download` call; it does not enumerate download history.
+- Pagehand does not enumerate the browser's browsing-history database, bookmarks, saved passwords or autofill databases. Website debugging creates its own history of the selected tab's activity during capture; this is separate from the browser's browsing-history database. Download handling supports user-requested screenshot exports and the download initiated by an active local `ph download` call; it does not enumerate download history.
 - Website debugging starts only when explicitly requested by the user or their agent. Each capture targets one task-created or borrowed tab per task, including network evidence from its frames. Merely opening a tab or moving it into the Agent Window does not authorize capture. During capture, supported manual actions in the selected page are recorded as well as agent actions.
 - Stopping capture, returning or closing its tab, ending its task, or disconnecting stops new collection but does not delete saved debugging history. After a browser or extension restart, unfinished captures are recovered as interrupted rather than automatically resumed.
 - Automation uses the existing browser profile. Controlled pages may expose personal data and signed-in website sessions; pairing with a server allows its Agent to operate those pages.
@@ -58,7 +58,7 @@ The Extension requests the following Chrome permissions. Each is used solely for
 - **`alarms`** — Periodically wake the service worker to keep the selected connection alive and renew remote device authorization.
 - **`idle`** — Detect when the device returns from idle/locked so the Extension can promptly re-establish the selected WebSocket connection after the machine wakes. No idle data is stored or transmitted.
 - **`notifications`** — Request user approval before borrowing a user-owned tab when browser confirmation is enabled, and alert the user when an active task requests human assistance, such as login or verification, when human-help requests are enabled. Notifications support the user's browser task and are not used for advertising or promotional messages.
-- **`downloads`** — Save screenshots, including full-page captures, when the user explicitly exports them from the preview. Also correlate and route the one browser download initiated by an active `bsk download` command. If that claimed transaction fails, Pagehand cancels an in-progress file or removes its completed temporary browser file. It is not used to enumerate download history or alter unrelated downloads.
+- **`downloads`** — Save screenshots, including full-page captures, when the user explicitly exports them from the preview. Also correlate and route the one browser download initiated by an active `ph download` command. If that claimed transaction fails, Pagehand cancels an in-progress file or removes its completed temporary browser file. It is not used to enumerate download history or alter unrelated downloads.
 - **`storage`** — Persist a random instance ID, optional label, and feature preferences in `chrome.storage.local`. Remote credentials and website debugging history are stored separately in extension-origin IndexedDB, outside these settings.
 - **Host permission `<all_urls>`** — Inject a small status overlay (showing "Agent Active") on pages controlled by the agent, and enable automation across whatever sites the user directs the agent to. Remote connections also use this permission for the selected endpoint. Remote page-content access requires a task-created or explicitly borrowed tab.
 
@@ -98,7 +98,7 @@ Users can at any time:
 - Enable confirmation before borrowing and deny tab-borrow prompts to keep existing tabs off-limits.
 - Disable human-help requests in the Extension's interaction settings to prevent the agent from requesting manual assistance and sending the associated notifications.
 - Disable the connection, choose Local connection, or stop the selected daemon to disconnect.
-- Revoke a paired device from the server with `bsk daemon revoke DEVICE_ID`, or use the gateway operator’s revocation controls.
+- Revoke a paired device from the server with `ph daemon revoke DEVICE_ID`, or use the gateway operator’s revocation controls.
 
 ## 9. Children's Privacy
 

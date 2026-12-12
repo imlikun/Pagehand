@@ -46,7 +46,7 @@
     "daemonVersion": "daemon v{{version}}",
     "extensionVersion": "estensione v{{version}}",
     "extensionVersionHint": "Versione dell'estensione",
-    "daemonVersionHint": "Versione di bsk",
+    "daemonVersionHint": "Versione di ph",
     "protocolVersion": "protocollo v{{version}}",
     "extensionProtocol": "protocollo dell'estensione v{{version}}",
     "daemonProtocol": "protocollo del daemon v{{version}}",
@@ -76,7 +76,7 @@
       "copyButton": "Copia le istruzioni di registrazione",
       "copied": "Copiato",
       "hintDisconnected": "Disponibile una volta connesso",
-      "promptTemplate": "Usa la CLI `bsk` di Pagehand per registrare le azioni del browser che sto per mostrare.\n\nPassaggi:\n1. Esegui: {{command}}\n2. Una volta confermato l'avvio, opererò io stesso nella finestra aperta.\n3. Dopo aver cliccato su Fine, leggi il pacchetto `./trace` scritto (`trace.json` + `states/`) e riassumi cosa ho fatto."
+      "promptTemplate": "Usa la CLI `ph` di Pagehand per registrare le azioni del browser che sto per mostrare.\n\nPassaggi:\n1. Esegui: {{command}}\n2. Una volta confermato l'avvio, opererò io stesso nella finestra aperta.\n3. Dopo aver cliccato su Fine, leggi il pacchetto `./trace` scritto (`trace.json` + `states/`) e riassumi cosa ho fatto."
     },
     "interaction": {
       "title": "Impostazioni di automazione",
@@ -127,7 +127,7 @@
     "remotePermissionsHint": "Il server può controllare finestre di attività dedicate. La conferma per prendere in prestito schede esistenti segue le impostazioni di automazione riportate di seguito.",
     "profile": {
       "hint": "Invia queste istruzioni al tuo agente per usare questo browser.",
-      "unavailableHint": "Collega questo profilo del browser a bsk per copiarne le istruzioni.",
+      "unavailableHint": "Collega questo profilo del browser a ph per copiarne le istruzioni.",
       "copyButton": "Copia istruzioni",
       "copyFailed": "Impossibile copiare le istruzioni. Riprova.",
       "promptTemplate": "Per questa attività, usa Pagehand nel browser {{name}} (ID istanza: {{instanceId}}). Avvia ogni nuova sessione di questa attività con l'interfaccia appropriata:\nCLI: {{command}}\nDeepSeek Harness: {{toolCall}}\nIn DeepSeek Harness, chiama lo strumento senza eseguire separatamente il comando CLI.\nSe questa istanza non è connessa, fermati e chiedimi di riconnettere questo profilo. Non omettere --browser / browser e non passare a un'altra istanza.",
@@ -251,7 +251,7 @@
     "inputRedacted": "Contenuto di input nascosto",
     "empty": "Nessuna attività registrata finora. Le future operazioni di Pagehand appariranno qui.",
     "disconnected": "Il servizio locale è disconnesso. Avvia il servizio Pagehand e riprova. La cronologia esistente resta sul tuo computer.",
-    "unsupported": "Questo servizio locale non supporta il controllo delle operazioni. Aggiorna bsk e riprova.",
+    "unsupported": "Questo servizio locale non supporta il controllo delle operazioni. Aggiorna ph e riprova.",
     "requestFailed": "Impossibile leggere o salvare la cronologia di controllo. Verifica l'archiviazione locale e la disponibilità dell'attività, oppure riprova dopo il termine dell'attività.",
     "privacyShort": "Salvato localmente per 30 giorni. Il contenuto di input è nascosto.",
     "privacyFull": "La cronologia resta sul tuo computer. Le attività terminate vengono conservate per 30 giorni. Corpi di input, script, testo della pagina e percorsi e parametri URL non vengono salvati. I nomi delle destinazioni ricevono un oscuramento di base. Le esportazioni contengono gli stessi record oscurati.",

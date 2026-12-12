@@ -1,4 +1,4 @@
-//! `bsk emulate` — emulate a mobile device environment on a tab via the
+//! `ph emulate` — emulate a mobile device environment on a tab via the
 //! CDP Emulation domain (viewport metrics, user agent, touch), for
 //! mobile page debugging.
 //!

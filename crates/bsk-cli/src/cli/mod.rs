@@ -121,7 +121,7 @@ pub enum Command {
     #[command(name = "install-skill")]
     InstallSkill(InstallSkillArgs),
 
-    /// Check for and install bsk CLI updates.
+    /// Check for and install ph CLI updates.
     Update(UpdateArgs),
 
     /// Print (and optionally follow) the daemon log file.

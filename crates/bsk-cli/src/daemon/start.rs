@@ -1066,7 +1066,7 @@ fn spawn_update_check_task(
                         );
                         warn!(
                             %latest,
-                            "a new bsk version is available; this daemon belongs to its terminal or supervisor, so run `ph update` and restart it there"
+                            "a new ph version is available; this daemon belongs to its terminal or supervisor, so run `ph update` and restart it there"
                         );
                         reported = Some((latest, reason));
                     }
@@ -1093,7 +1093,7 @@ fn spawn_update_check_task(
                             %latest,
                             %error,
                             %hint,
-                            "a new bsk version is available, but bsk cannot install it next to its executable"
+                            "a new ph version is available, but ph cannot install it next to its executable"
                         );
                         reported = Some((latest, reason));
                     }
@@ -1115,7 +1115,7 @@ fn spawn_update_check_task(
                     info!(
                         current = env!("CARGO_PKG_VERSION"),
                         %latest,
-                        "new bsk executable installed and checked; starting the replacement daemon"
+                        "new ph executable installed and checked; starting the replacement daemon"
                     );
                     let exe = exe_path.clone();
                     let config = state.config.clone();

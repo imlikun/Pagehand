@@ -1,11 +1,11 @@
 /**
  * dsh-plugin-browserskill — a DeepSeek Harness bundle that registers
- * BrowserSkill (`bsk`) browser automation as model-visible tools.
+ * Pagehand (`ph`) browser automation as model-visible tools.
  *
- * Each tool spawns `bsk <cmd> --json`, parses the structured output, and
+ * Each tool spawns `ph <cmd> --json`, parses the structured output, and
  * returns a canonical JSON value. The plugin tracks the sessions it starts so
  * one agent conversation can drive several browsers at once; unloading the
- * plugin stops every tracked session and kills any in-flight bsk children.
+ * plugin stops every tracked session and kills any in-flight ph children.
  *
  * @module dsh-plugin-browserskill
  */
@@ -30,9 +30,9 @@ export const inject = ["tools"];
 
 /** Runtime configuration schema (validated and defaulted by Cordis). */
 export const Config = Schema.object({
-  bskPath: Schema.string()
-    .default("bsk")
-    .description("Path to the bsk CLI binary (defaults to resolving `bsk` from PATH)."),
+  phPath: Schema.string()
+    .default("ph")
+    .description("Path to the ph CLI binary (defaults to resolving `ph` from PATH)."),
   sessionStateDirectory: Schema.string().description(
     "Directory for durable browser start recovery records; defaults to BSK_HOME/dsh-starts scoped by working directory and CLI.",
   ),
@@ -65,7 +65,7 @@ export type Config = PluginConfig;
 
 /** Test seams: swap the process runner (unit tests never spawn a real bsk). */
 export interface ApplyOptions {
-  runnerFactory?: (bskPath: string) => BskRunner;
+  runnerFactory?: (phPath: string) => BskRunner;
   startJournal?: StartJournal;
 }
 
@@ -75,7 +75,7 @@ export function apply(
   options: ApplyOptions = {},
 ): void {
   const resolved: PluginConfig = {
-    bskPath: config.bskPath ?? "bsk",
+    phPath: config.phPath ?? "ph",
     sessionStateDirectory: config.sessionStateDirectory,
     defaultTimeoutMs: config.defaultTimeoutMs ?? 120_000,
     maxSessions: config.maxSessions ?? 5,
@@ -84,7 +84,7 @@ export function apply(
     idleIntervalMs: config.idleIntervalMs ?? 8000,
     lazyTools: config.lazyTools ?? true,
   };
-  const runner = options.runnerFactory?.(resolved.bskPath) ?? createBskRunner(resolved.bskPath);
+  const runner = options.runnerFactory?.(resolved.phPath) ?? createBskRunner(resolved.phPath);
   const registry = new SessionRegistry(resolved.maxSessions);
   const queue = new KeyedExecutor();
   const observation = new ObservationService({
@@ -103,7 +103,7 @@ export function apply(
   const journal =
     options.startJournal ??
     new DiskStartJournal(
-      resolved.sessionStateDirectory ?? defaultStartJournalDirectory(resolved.bskPath),
+      resolved.sessionStateDirectory ?? defaultStartJournalDirectory(resolved.phPath),
     );
   if (journal instanceof DiskStartJournal) journal.recover();
   const starts = (deps.starts = new SessionStarts(deps, journal));
@@ -135,16 +135,16 @@ export function apply(
   // would otherwise linger unreachable until idle timeout or unload.
   const disarmArchiveCleanup = armArchiveCleanup(ctx, starts);
 
-  // Non-blocking install probe: warn early when bsk is missing instead of
+  // Non-blocking install probe: warn early when ph is missing instead of
   // failing the first tool call with a bare spawn error. Uses --version on
-  // purpose — it answers without starting the daemon (`bsk status` would
+  // purpose — it answers without starting the daemon (`ph status` would
   // ensure-spawn one, an expensive side effect for a probe).
   runner.run(["--version"], { timeoutMs: 10_000 }).then(
     () => {},
     (error: unknown) => {
       const detail = error instanceof Error ? error.message : String(error);
       console.warn(
-        `[${name}] bsk probe failed (${detail}); browser tools will report install guidance until the bsk CLI is available`,
+        `[${name}] ph probe failed (${detail}); browser tools will report install guidance until the ph CLI is available`,
       );
     },
   );

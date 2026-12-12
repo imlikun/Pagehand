@@ -330,7 +330,7 @@ mod tests {
     #[test]
     fn reads_an_exact_body_field_without_fetching_all_evidence() {
         let params = parse(&[
-            "bsk",
+            "ph",
             "debug",
             "request",
             "d1:n2",
@@ -351,7 +351,7 @@ mod tests {
     fn parses_explicit_rule_and_replay_definitions() {
         let rule = r#"{"match":{"url":"http://localhost:3000/api"},"effect":{"type":"mock","status":503,"body":"{}"}}"#;
         let params = parse(&[
-            "bsk",
+            "ph",
             "debug",
             "rule_add",
             "--session",
@@ -363,7 +363,7 @@ mod tests {
         assert!(params.rule.is_some());
         let replay = r#"{"key":"attempt-one","body":"{\"name\":\"Bob\"}"}"#;
         let params = parse(&[
-            "bsk",
+            "ph",
             "debug",
             "replay",
             "d1:n1",
@@ -374,27 +374,16 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(params.replay.unwrap().key, "attempt-one");
-        assert!(parse(&["bsk", "debug", "replay", "d1:n1", "--session", "abcd"]).is_err());
-        assert!(
-            parse(&[
-                "bsk",
-                "debug",
-                "status",
-                "--session",
-                "abcd",
-                "--rule",
-                rule
-            ])
-            .is_err()
-        );
+        assert!(parse(&["ph", "debug", "replay", "d1:n1", "--session", "abcd"]).is_err());
+        assert!(parse(&["ph", "debug", "status", "--session", "abcd", "--rule", rule]).is_err());
     }
 
     #[test]
     fn reliability_options_are_discoverable_and_bounded() {
-        assert!(parse(&["bsk", "debug", "capabilities"]).is_ok());
-        assert!(parse(&["bsk", "debug", "activity"]).is_err());
+        assert!(parse(&["ph", "debug", "capabilities"]).is_ok());
+        assert!(parse(&["ph", "debug", "activity"]).is_err());
         let p = parse(&[
-            "bsk",
+            "ph",
             "debug",
             "requests",
             "--session",
@@ -418,13 +407,13 @@ mod tests {
             vec!["--wait-ms", "10"],
             vec!["--output", "evidence.json"],
         ] {
-            let mut args = vec!["bsk", "debug", "requests", "--session", "abcd"];
+            let mut args = vec!["ph", "debug", "requests", "--session", "abcd"];
             args.extend(flags);
             assert!(parse(&args).is_err());
         }
         assert!(
             parse(&[
-                "bsk",
+                "ph",
                 "debug",
                 "wait",
                 "--session",
@@ -438,7 +427,7 @@ mod tests {
         );
         assert!(
             parse(&[
-                "bsk",
+                "ph",
                 "debug",
                 "export",
                 "--session",
@@ -453,7 +442,7 @@ mod tests {
     #[test]
     fn parses_and_bounds_analysis_queries() {
         let p = parse(&[
-            "bsk",
+            "ph",
             "debug",
             "aggregate",
             "--session",
@@ -472,7 +461,7 @@ mod tests {
         assert_eq!(p.include_controlled, Some(true));
         assert!(
             parse(&[
-                "bsk",
+                "ph",
                 "debug",
                 "performance",
                 "--session",
@@ -484,7 +473,7 @@ mod tests {
         );
         assert!(
             parse(&[
-                "bsk",
+                "ph",
                 "debug",
                 "duplicates",
                 "--session",
@@ -499,13 +488,13 @@ mod tests {
             vec!["--window-ms", "1000"],
             vec!["--since", "1"],
         ] {
-            let mut args = vec!["bsk", "debug", "aggregate", "--session", "s"];
+            let mut args = vec!["ph", "debug", "aggregate", "--session", "s"];
             args.extend(flags);
             assert!(parse(&args).is_err());
         }
         assert!(
             parse(&[
-                "bsk",
+                "ph",
                 "debug",
                 "duplicates",
                 "--session",
@@ -519,11 +508,11 @@ mod tests {
 
     #[test]
     fn validates_before_connecting_to_a_daemon() {
-        assert!(parse(&["bsk", "debug", "request", "--session", "abcd"]).is_err());
-        assert!(parse(&["bsk", "debug", "compare", "--session", "abcd"]).is_err());
+        assert!(parse(&["ph", "debug", "request", "--session", "abcd"]).is_err());
+        assert!(parse(&["ph", "debug", "compare", "--session", "abcd"]).is_err());
         assert!(
             parse(&[
-                "bsk",
+                "ph",
                 "debug",
                 "requests",
                 "--session",
@@ -535,7 +524,7 @@ mod tests {
         );
         assert!(
             parse(&[
-                "bsk",
+                "ph",
                 "debug",
                 "start",
                 "--session",

@@ -1,6 +1,6 @@
 // Archive-triggered cleanup: lineage resolution for browser-session
 // ownership, the registry's owner index, and the domain/changed watcher
-// that reaps a freshly archived conversation's bsk sessions.
+// that reaps a freshly archived conversation's ph sessions.
 
 import { describe, expect, it, vi } from "vitest";
 import { armArchiveCleanup, ownerSessionIds } from "../src/archive-cleanup";
@@ -208,7 +208,7 @@ describe("browser starts with archived lineage", () => {
     expect(h.calls.filter(({ args }) => args.includes("--cancel"))).toHaveLength(1);
   });
 
-  it("refuses an archived caller before reserving capacity or invoking bsk", async () => {
+  it("refuses an archived caller before reserving capacity or invoking ph", async () => {
     const h = harness(["conversation"]);
     await expect(h.session({ action: "start" })).rejects.toThrow(
       "browser conversation is archived",

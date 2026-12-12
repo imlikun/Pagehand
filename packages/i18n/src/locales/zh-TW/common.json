@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "browser-skill",
+    "name": "Pagehand",
     "description": "透過 ph CLI 讓 AI Agent 操作您已登入的瀏覽器"
   }
 }

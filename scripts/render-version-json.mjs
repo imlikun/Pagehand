@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Render version.json for bsk CLI GitHub releases (auto-update manifest).
+ * Render version.json for ph CLI GitHub releases (auto-update manifest).
  *
  * Usage:
  *   node scripts/render-version-json.mjs \
  *     --version 0.1.5 \
- *     --repo Tencent/BrowserSkill \
+ *     --repo imlikun/Pagehand \
  *     --server-url https://github.com \
  *     --branch main \
  *     --dist dist \
@@ -56,9 +56,9 @@ const releaseBase = `${serverUrl}/${repo}/releases/download/${tag}`;
 
 function assetFilename(platformKey, triple) {
   if (platformKey === "windows-x64") {
-    return `bsk-v${version}-${triple}.zip`;
+    return `ph-v${version}-${triple}.zip`;
   }
-  return `bsk-v${version}-${triple}.tar.gz`;
+  return `ph-v${version}-${triple}.tar.gz`;
 }
 
 function sha256File(path) {
@@ -89,7 +89,7 @@ const assets = Object.fromEntries(
 );
 
 const manifest = {
-  name: "bsk",
+  name: "ph",
   version,
   tag,
   released_at: new Date().toISOString(),

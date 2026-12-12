@@ -97,7 +97,7 @@ export class SessionStarts {
       // No start has been sent. An independently accepted stop still owns its
       // cancellation job/receipt; a late prepare must not discard that intent.
       if (!record.cleanup && !record.stop) this.forget(record);
-      if (isCommandNotFound(error)) throw new Error(bskInstallMessage(this.deps.config.bskPath));
+      if (isCommandNotFound(error)) throw new Error(bskInstallMessage(this.deps.config.phPath));
       throw error;
     }
   }

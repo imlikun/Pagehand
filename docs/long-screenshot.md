@@ -1,6 +1,6 @@
 # Full-page screenshots
 
-Available from extension Quick Actions or from an Agent through `bsk screenshot --full-page`.
+Available from extension Quick Actions or from an Agent through `ph screenshot --full-page`.
 The capture, disk tiles and streaming PNG encoder are shared.
 
 Open **Quick actions → Full-page screenshot** in the BrowserSkill popup. Choose:
@@ -32,9 +32,9 @@ whole-page rescan is needed for that repair.
 ## Agent and CLI
 
 ```sh
-bsk screenshot --session <id> --full-page --out page.png
-bsk screenshot --session <id> --full-page --timeout 5m --out page.png --json
-bsk screenshot --session <id> --full-page --scope current --out loaded.png --json
+ph screenshot --session <id> --full-page --out page.png
+ph screenshot --session <id> --full-page --timeout 5m --out page.png --json
+ph screenshot --session <id> --full-page --scope current --out loaded.png --json
 ```
 
 `--scope follow` (the default) follows appended content. `--scope current` captures
@@ -82,7 +82,7 @@ The capture/encoding deadline is two minutes by default and can be changed with 
 No fixed page-height or full-image canvas limit is added. Infinite scrolling may reach the
 deadline. The popup and any existing user previews are independent of Agent captures.
 
-`bsk screenshot --full-page` uses `tool.screenshot_full_page`, followed by internal
+`ph screenshot --full-page` uses `tool.screenshot_full_page`, followed by internal
 `tool.screenshot_read` and `tool.screenshot_release` RPCs. This distinct capture method lets
 the daemon gate scrolling and wait for cancellation cleanup without changing the existing
 passive `tool.screenshot` route. Full-page requests use `session_id`, optional `tab_id` and
@@ -103,7 +103,7 @@ the next full-page capture; popup previews are retained. Temporary storage initi
 can be retried. Releasing an export immediately revokes reads; failed disk deletions are retried
 by the minute sweep without retaining image Blobs. CLI or browser crashes can therefore
 leave temporary disk data until this cleanup runs. Matching CLI and extension builds are
-required. Restart a running daemon after updating the CLI (`bsk daemon restart`); older extensions reject the new RPC rather than returning an incorrect viewport.
+required. Restart a running daemon after updating the CLI (`ph daemon restart`); older extensions reject the new RPC rather than returning an incorrect viewport.
 
 ## Controls and page access
 
@@ -165,12 +165,12 @@ screenshot feature's buffers, not the memory used by a webpage's own DOM or load
 
 ## Verification
 
-For the actual CLI → daemon → extension chain, build `bsk` and the extension, then run:
+For the actual CLI → daemon → extension chain, build `ph` and the extension, then run:
 
 ```sh
-cargo build -p bsk --locked
+cargo build -p ph --locked
 pnpm ext:build
-BSK_LONG_SCREENSHOT_CHROME=/path/to/chrome BSK_LONG_SCREENSHOT_CLI="$PWD/target/debug/bsk" pnpm --filter @browser-skill/extension exec vitest run src/long-screenshot/agent.browser.test.ts
+BSK_LONG_SCREENSHOT_CHROME=/path/to/chrome BSK_LONG_SCREENSHOT_CLI="$PWD/target/debug/ph" pnpm --filter @browser-skill/extension exec vitest run src/long-screenshot/agent.browser.test.ts
 ```
 
 This suite uses an isolated browser profile, daemon and child-process user home (including

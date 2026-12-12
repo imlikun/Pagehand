@@ -19,7 +19,7 @@ export function ProfileInstructions({
   const prompt = t("popup.profile.promptTemplate", {
     name: JSON.stringify(label || t("popup.profile.unnamed")),
     instanceId,
-    command: `bsk session start --browser ${instanceId} --json`,
+    command: `ph session start --browser ${instanceId} --json`,
     toolCall: `browser_session({ action: "start", browser: ${JSON.stringify(instanceId)} })`,
   });
 

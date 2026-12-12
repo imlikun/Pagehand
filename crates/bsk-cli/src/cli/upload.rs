@@ -1,4 +1,4 @@
-//! `bsk upload` — stage caller-readable files and attach them to a page.
+//! `ph upload` — stage caller-readable files and attach them to a page.
 
 use std::fs::File;
 use std::io::Read;

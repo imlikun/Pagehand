@@ -261,7 +261,7 @@ pub fn write(path: &Path, record: &UpdateRecord) -> Result<()> {
     super::write_json_atomically(path, record)
 }
 
-/// Serializes update attempts on one installed executable, whichever bsk
+/// Serializes update attempts on one installed executable, whichever ph
 /// home they run for, from installation through confirmation or rollback.
 /// The lock file (`.<name>.update.lock`) stays next to the executable.
 #[derive(Debug)]
@@ -306,8 +306,8 @@ mod tests {
     fn records_round_trip_and_omit_empty_fields() {
         let tmp = tempfile::TempDir::new().unwrap();
         let path = tmp.path().join("update-state.json");
-        let mut record = UpdateRecord::start(UpdateSource::Daemon, &TARGET, Path::new("/bin/bsk"));
-        record.previous_executable = Some(PathBuf::from("/bin/.bsk.old-1-1"));
+        let mut record = UpdateRecord::start(UpdateSource::Daemon, &TARGET, Path::new("/bin/ph"));
+        record.previous_executable = Some(PathBuf::from("/bin/.ph.old-1-1"));
         write(&path, &record).unwrap();
         assert_eq!(read(&path).unwrap(), Some(record));
 
@@ -346,7 +346,7 @@ mod tests {
 
     #[test]
     fn only_a_failed_daemon_attempt_defers_the_same_version() {
-        let exe = Path::new("bsk");
+        let exe = Path::new("ph");
         let failed = |source| UpdateRecord {
             result: UpdateResult::Failed,
             retry_after_epoch_secs: (source == UpdateSource::Daemon).then_some(1_000),
@@ -370,19 +370,19 @@ mod tests {
     #[test]
     fn the_lock_belongs_to_the_installation_not_the_bsk_home() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let shared = tmp.path().join("bin").join("bsk");
-        let other = tmp.path().join("other").join("bsk");
+        let shared = tmp.path().join("bin").join("ph");
+        let other = tmp.path().join("other").join("ph");
         for exe in [&shared, &other] {
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
         }
-        // Two daemons with different bsk homes update the same executable.
+        // Two daemons with different ph homes update the same executable.
         let first = UpdateLock::try_acquire(&shared).unwrap();
         let error = UpdateLock::try_acquire(&shared).unwrap_err();
         assert!(format!("{error:#}").contains("another ph update is in progress"));
         let _unrelated = UpdateLock::try_acquire(&other).unwrap();
         drop(first);
         UpdateLock::try_acquire(&shared).unwrap();
-        assert!(tmp.path().join("bin").join(".bsk.update.lock").exists());
+        assert!(tmp.path().join("bin").join(".ph.update.lock").exists());
     }
 
     #[test]
@@ -419,7 +419,7 @@ mod tests {
             recovery: Some(Recovery::Restored {
                 daemon_serving: serving,
             }),
-            ..UpdateRecord::start(UpdateSource::Daemon, &TARGET, Path::new("bsk"))
+            ..UpdateRecord::start(UpdateSource::Daemon, &TARGET, Path::new("ph"))
         };
         let mut confirmed = restored(false);
         assert!(confirmed.mark_serving());
@@ -454,7 +454,7 @@ mod tests {
         let record = UpdateRecord::skipped(
             UpdateSource::Daemon,
             &TARGET,
-            Path::new("bsk"),
+            Path::new("ph"),
             SkipReason::HostManaged,
             None,
         );

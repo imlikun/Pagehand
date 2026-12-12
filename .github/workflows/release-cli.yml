@@ -90,7 +90,7 @@ jobs:
 
       - name: Build Pagehand CLI
         shell: bash
-        run: cargo build --release --locked -p bsk --target "${{ matrix.target }}"
+        run: cargo build --release --locked --bin ph --target "${{ matrix.target }}"
 
       - name: Package archive (Unix)
         if: matrix.archive == 'tar.gz'
@@ -98,10 +98,9 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${{ needs.resolve.outputs.version }}"
-          ARCHIVE="bsk-v${VERSION}-${{ matrix.target }}.tar.gz"
+          ARCHIVE="ph-v${VERSION}-${{ matrix.target }}.tar.gz"
           BIN_DIR="target/${{ matrix.target }}/release"
-          cp -p "$BIN_DIR/ph" "$BIN_DIR/bsk"
-          tar -czf "$ARCHIVE" -C "$BIN_DIR" ph bsk
+          tar -czf "$ARCHIVE" -C "$BIN_DIR" ph
           echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
 
       - name: Package archive (Windows)
@@ -109,16 +108,15 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ needs.resolve.outputs.version }}"
-          $archive = "bsk-v${version}-${{ matrix.target }}.zip"
+          $archive = "ph-v${version}-${{ matrix.target }}.zip"
           $binDir = "target/${{ matrix.target }}/release"
-          Copy-Item -LiteralPath "$binDir/ph.exe" -Destination "$binDir/bsk.exe"
-          Compress-Archive -LiteralPath "$binDir/ph.exe", "$binDir/bsk.exe" -DestinationPath $archive -Force
+          Compress-Archive -LiteralPath "$binDir/ph.exe" -DestinationPath $archive -Force
           "ARCHIVE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: bsk-${{ matrix.target }}
+          name: ph-${{ matrix.target }}
           path: ${{ env.ARCHIVE }}
           if-no-files-found: error
 

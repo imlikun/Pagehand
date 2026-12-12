@@ -18,7 +18,7 @@ import { SessionRegistry } from "../src/sessions";
 import type { PluginConfig } from "../src/tools";
 
 const CONFIG: PluginConfig = {
-  bskPath: "bsk",
+  phPath: "ph",
   defaultTimeoutMs: 120_000,
   maxSessions: 5,
   observationEnabled: false,
@@ -394,8 +394,8 @@ describe("session.start", () => {
     expect(registry.current()).toBeUndefined();
   });
 
-  it("returns the session when bsk exits but something still holds its stdio pipes", async () => {
-    // Issue #180: `bsk session start` printed its JSON and exited, but the daemon
+  it("returns the session when ph exits but something still holds its stdio pipes", async () => {
+    // Issue #180: `ph session start` printed its JSON and exited, but the daemon
     // it auto-spawned kept the stdio pipes open, so the child's `close` never
     // fired and the tool call hung past its own timeout. Drive the real runner
     // with a child that emits `exit` and never `close`.
@@ -414,7 +414,7 @@ describe("session.start", () => {
     const spawnedPromise = new Promise<void>((resolve) => {
       spawned = resolve;
     });
-    const runner = createBskRunner("bsk", (_command, args) => {
+    const runner = createBskRunner("ph", (_command, args) => {
       // Main now prepares and claims the start request around session start.
       // Those commands close normally; only the start child keeps its pipes open.
       if (args[0] === "session" && args[1] === "request") {
@@ -519,7 +519,7 @@ describe("multi-session behavior", () => {
     await startSession(tools);
     const start = tools.get("session.start");
     await expect(start?.execute({}, makeExec())).rejects.toThrow(/session limit/);
-    // A rejected start must not spawn another bsk session (no leaked session).
+    // A rejected start must not spawn another ph session (no leaked session).
     expect(calls.filter((c) => c.args.join(" ").startsWith("session start"))).toHaveLength(1);
   });
 
@@ -1267,7 +1267,7 @@ describe("inspect.screenshot", () => {
 });
 
 describe("error and cancellation semantics", () => {
-  it("surfaces the bsk JSON error envelope with code and hint", async () => {
+  it("surfaces the ph JSON error envelope with code and hint", async () => {
     const { tools } = setup({
       "session start": START_REPLY("s1"),
     });
@@ -1286,12 +1286,12 @@ describe("error and cancellation semantics", () => {
     await expect(snapshot?.execute({}, exec)).rejects.toMatchObject({ name: "AbortError" });
   });
 
-  it("maps a missing bsk binary onto install guidance", async () => {
+  it("maps a missing ph binary onto install guidance", async () => {
     const { ctx, tools } = makeCtx();
     const registry = new SessionRegistry(5);
     const runner = {
       async run(): Promise<BskRunResult> {
-        throw Object.assign(new Error("spawn bsk ENOENT"), { code: "ENOENT" });
+        throw Object.assign(new Error("spawn ph ENOENT"), { code: "ENOENT" });
       },
       killAll() {},
       killFor: () => 0,
@@ -1305,12 +1305,12 @@ describe("error and cancellation semantics", () => {
       queue: new KeyedExecutor(),
     });
     const start = tools.get("session.start");
-    await expect(start?.execute({}, makeExec())).rejects.toThrow(/BrowserSkill must be installed/);
+    await expect(start?.execute({}, makeExec())).rejects.toThrow(/Pagehand must be installed/);
   });
 });
 
 describe("presentation", () => {
-  it("presents calls as terminal cards with the bsk command line", () => {
+  it("presents calls as terminal cards with the ph command line", () => {
     const { tools } = setup({});
     const click = tools.get("interact.click");
     const view = click?.presentCall?.({ target: "@e1" }) as {
@@ -1318,7 +1318,7 @@ describe("presentation", () => {
       title: string;
     };
     expect(view.card).toBe("terminal");
-    expect(view.title).toContain("bsk click @e1");
+    expect(view.title).toContain("ph click @e1");
   });
 
   it("presents results as terminal cards carrying the rendered text", () => {
@@ -1346,7 +1346,7 @@ describe("presentation", () => {
 });
 
 describe("screenshot scratch file lifecycle", () => {
-  /** Runner that honors --out like the real bsk (writes the PNG there). */
+  /** Runner that honors --out like the real ph (writes the PNG there). */
   function outWritingRunner() {
     const calls: FakeCall[] = [];
     return {

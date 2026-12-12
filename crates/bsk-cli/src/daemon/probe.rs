@@ -157,7 +157,7 @@ pub(crate) fn wait_for_ready(timeout: Duration) -> Result<Box<VerifiedDaemon>> {
         let remaining = deadline.saturating_duration_since(std::time::Instant::now());
         if remaining.is_zero() {
             let message =
-                format!("daemon failed to become ready within {timeout:?}; check `bsk logs`");
+                format!("daemon failed to become ready within {timeout:?}; check `ph logs`");
             return Err(match last_error {
                 Some(err) => anyhow::Error::context(err, message),
                 None => anyhow::anyhow!(message),

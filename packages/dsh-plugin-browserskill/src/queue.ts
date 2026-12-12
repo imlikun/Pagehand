@@ -1,5 +1,5 @@
 /**
- * Per-key FIFO executor. The bsk daemon serializes commands per session (a
+ * Per-key FIFO executor. The ph daemon serializes commands per session (a
  * second command while one is unfinished is rejected), so every plugin
  * command — model-facing tool calls AND observation captures — funnels
  * through one queue per session. A queued task rejects early if its abort

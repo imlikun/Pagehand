@@ -207,8 +207,8 @@ mod tests {
 
     fn fixture() -> (tempfile::TempDir, PathBuf, PathBuf) {
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk.exe");
-        let staged = tmp.path().join(".bsk.exe.new-1-1");
+        let target = tmp.path().join("ph.exe");
+        let staged = tmp.path().join(".ph.exe.new-1-1");
         fs::write(&target, b"old binary").unwrap();
         fs::write(&staged, b"new binary").unwrap();
         (tmp, target, staged)
@@ -225,7 +225,7 @@ mod tests {
         let tmp = tempfile::TempDir::new().unwrap();
         let dir = tmp.path().join("中文 space %PATH% ! & (update)");
         fs::create_dir(&dir).unwrap();
-        let target = dir.join("bsk.exe");
+        let target = dir.join("ph.exe");
         fs::copy(std::env::current_exe().unwrap(), &target).unwrap();
         let mut running = std::process::Command::new(&target)
             .args([
@@ -258,7 +258,7 @@ mod tests {
             // This process made the backup, so only an explicit discard removes it.
             let _ = fs::remove_file(&previous);
             let listed = names(&dir);
-            if listed == ["bsk.exe"] {
+            if listed == ["ph.exe"] {
                 break;
             }
             assert!(Instant::now() < deadline, "leftovers remain: {listed:?}");
@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn restores_the_previous_executable_of_a_running_process() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk.exe");
+        let target = tmp.path().join("ph.exe");
         fs::copy(std::env::current_exe().unwrap(), &target).unwrap();
         let original = fs::read(&target).unwrap();
         let mut running = std::process::Command::new(&target)
@@ -306,7 +306,7 @@ mod tests {
         ] {
             let dir = tmp.path().join(name);
             fs::create_dir(&dir).unwrap();
-            let target = dir.join("bsk.exe");
+            let target = dir.join("ph.exe");
             fs::write(&target, b"old binary").unwrap();
 
             let previous = replace(&target, b"new binary").unwrap();
@@ -315,19 +315,19 @@ mod tests {
             assert_eq!(fs::read(&previous).unwrap(), b"old binary", "{name}");
             let listed = names(&dir);
             assert_eq!(listed.len(), 2, "{name}: {listed:?}");
-            assert!(listed[0].starts_with(".bsk.exe.old-"), "{name}: {listed:?}");
+            assert!(listed[0].starts_with(".ph.exe.old-"), "{name}: {listed:?}");
             // This process owns the previous executable until it exits.
             remove_update_leftovers(&target);
             assert_eq!(names(&dir).len(), 2, "{name}");
             fs::remove_file(&previous).unwrap();
-            assert_eq!(names(&dir), ["bsk.exe"], "{name}");
+            assert_eq!(names(&dir), ["ph.exe"], "{name}");
         }
     }
 
     #[test]
     fn keeps_the_original_when_it_cannot_be_moved() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk.exe");
+        let target = tmp.path().join("ph.exe");
         fs::write(&target, b"old binary").unwrap();
         // Without delete sharing the file cannot be renamed.
         let _lock = fs::OpenOptions::new()
@@ -335,7 +335,7 @@ mod tests {
             .share_mode(FILE_SHARE_READ)
             .open(&target)
             .unwrap();
-        let staged = tmp.path().join(".bsk.exe.new-1-1");
+        let staged = tmp.path().join(".ph.exe.new-1-1");
         fs::write(&staged, b"new binary").unwrap();
 
         let error = install(&target, &staged, Duration::from_millis(200), &mut |a, b| {
@@ -392,7 +392,7 @@ mod tests {
     #[test]
     fn restore_keeps_an_executable_at_the_path_when_it_fails() {
         let (tmp, target, _staged) = fixture();
-        let previous = tmp.path().join(".bsk.exe.old-1-1");
+        let previous = tmp.path().join(".ph.exe.old-1-1");
         fs::write(&previous, b"previous binary").unwrap();
 
         // Call 2 moves the previous executable back.
@@ -407,7 +407,7 @@ mod tests {
     #[test]
     fn retries_while_the_original_is_briefly_locked() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk.exe");
+        let target = tmp.path().join("ph.exe");
         fs::write(&target, b"old binary").unwrap();
         let lock = fs::OpenOptions::new()
             .read(true)
@@ -428,26 +428,26 @@ mod tests {
     #[test]
     fn removes_only_leftovers_that_are_no_longer_in_use() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk.exe");
+        let target = tmp.path().join("ph.exe");
         fs::write(&target, b"current").unwrap();
         let path = |name: &str| tmp.path().join(name);
         let own = std::process::id();
-        let live_previous = format!(".bsk.exe.old-{own}-1");
-        let live_staging = format!(".bsk.exe.new-{own}-1");
+        let live_previous = format!(".ph.exe.old-{own}-1");
+        let live_staging = format!(".ph.exe.new-{own}-1");
         for name in [
-            ".bsk.exe.old-4294967295-1",
+            ".ph.exe.old-4294967295-1",
             live_previous.as_str(),
-            ".bsk.exe.new-4294967295-1",
+            ".ph.exe.new-4294967295-1",
             live_staging.as_str(),
-            "bsk.exe.update-7.cmd",
-            "bsk.exe.update-7.log",
-            "bsk.exe.update-8.log",
+            "ph.exe.update-7.cmd",
+            "ph.exe.update-7.log",
+            "ph.exe.update-8.log",
             "other.exe.old",
         ] {
             fs::write(path(name), b"leftover").unwrap();
         }
         let expired = SystemTime::now() - LEGACY_HELPER_GRACE - Duration::from_secs(60);
-        for name in ["bsk.exe.update-7.cmd", "bsk.exe.update-7.log"] {
+        for name in ["ph.exe.update-7.cmd", "ph.exe.update-7.log"] {
             fs::File::options()
                 .write(true)
                 .open(path(name))
@@ -461,8 +461,8 @@ mod tests {
         let mut expected = vec![
             live_previous,
             live_staging,
-            "bsk.exe".to_string(),
-            "bsk.exe.update-8.log".to_string(),
+            "ph.exe".to_string(),
+            "ph.exe.update-8.log".to_string(),
             "other.exe.old".to_string(),
         ];
         expected.sort();

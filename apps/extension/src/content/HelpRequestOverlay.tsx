@@ -827,11 +827,7 @@ function StandardHelpOverlay({ request }: Props) {
         )}
 
         <div className="bsk-help-header">
-          <img
-            src={logoUrl}
-            alt="browser-skill"
-            style={{ width: 22, height: 22, borderRadius: 4 }}
-          />
+          <img src={logoUrl} alt="Pagehand" style={{ width: 22, height: 22, borderRadius: 4 }} />
           {isCompact ? (
             <span className="bsk-help-compact-title">{t("helpRequest.compactStatus")}</span>
           ) : (

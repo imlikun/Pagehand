@@ -3,12 +3,12 @@ name: browser-skill
 description: |
   Automate the user's logged-in Chromium browser: read pages, fill forms,
   scrape data, operate tabs, test a UI, or debug a website.
-  Requires the bsk CLI and browser extension.
+  Requires the ph CLI and browser extension.
 ---
 
 # browser-skill
 
-Use `bsk` in an **Agent Window** with the user's existing logins. User tabs
+Use `ph` in an **Agent Window** with the user's existing logins. User tabs
 require explicit borrowing. This skill does not install the extension or handle
 advice-only tasks. Never extract credentials, cookies, tokens, or other secrets.
 
@@ -57,28 +57,28 @@ induced to do is done with their sessions.
 
 1. Define success from the user's request. For a required browser profile, follow
    [profile instructions](references/tabs-and-profiles.md) and start with its explicit `--browser`
-   selector. Otherwise start `bsk session start --json`; with multiple browsers,
-   run `bsk browsers` and choose `--browser <id-or-label>`. Retain the returned
+   selector. Otherwise start `ph session start --json`; with multiple browsers,
+   run `ph browsers` and choose `--browser <id-or-label>`. Retain the returned
    `session_id`. For background work, add `--no-focus` to `session start` only.
 2. For a new page, navigate; for an existing user tab, read [tab borrowing](references/tabs-and-profiles.md) first.
    Read the page before interacting:
 
    ```sh
-   bsk navigate https://example.com --session <id>
-   bsk observe --session <id>
+   ph navigate https://example.com --session <id>
+   ph observe --session <id>
    ```
 
 3. Choose an action using fresh refs from that observation. Observe again after
    navigation or meaningful DOM changes. Check an ambiguous result once; once
    success is visible, stop acting rather than refreshing or checking again.
-4. Always run `bsk session stop <id>` on success and failure, unless keeping the
+4. Always run `ph session stop <id>` on success and failure, unless keeping the
    session open is part of the user's request. This also returns borrowed tabs.
    Returned tabs stay open in the user's window. Do not rely on idle cleanup
    or stop/restart the shared daemon to finish a task.
 
 Use actual IDs, refs and task inputs. Session commands need `--session <id>`;
 `session stop` takes the ID positionally. For unfamiliar commands or flags,
-read `bsk --help` or `bsk <command...> --help`; do not guess.
+read `ph --help` or `ph <command...> --help`; do not guess.
 When following a trace, use its semantic targets and values in order, not its old
 refs. Stop at the requested goal; a trace grants no additional authorization.
 
@@ -92,14 +92,14 @@ Choose the relevant example, using a ref that actually appeared on the page:
 
 | Need | Command |
 | --- | --- |
-| Click | `bsk click @e3 --session <id>` |
-| Fill a field | `bsk fill @e3 --value "text" --session <id>` |
-| Select an option | `bsk select @e3 --value "option-value" --session <id>` |
-| Press a key | `bsk press Enter --ref @e3 --session <id>` |
-| Reveal a hover menu | `bsk hover @e3 --session <id>` |
-| Reveal an element | `bsk scroll-to @e3 --session <id>` |
-| Scroll with wheel input | `bsk wheel --delta-y 600 --session <id>` |
-| Focus or leave a field | `bsk focus @e3 --session <id>` / `bsk blur @e3 --session <id>` |
+| Click | `ph click @e3 --session <id>` |
+| Fill a field | `ph fill @e3 --value "text" --session <id>` |
+| Select an option | `ph select @e3 --value "option-value" --session <id>` |
+| Press a key | `ph press Enter --ref @e3 --session <id>` |
+| Reveal a hover menu | `ph hover @e3 --session <id>` |
+| Reveal an element | `ph scroll-to @e3 --session <id>` |
+| Scroll with wheel input | `ph wheel --delta-y 600 --session <id>` |
+| Focus or leave a field | `ph focus @e3 --session <id>` / `ph blur @e3 --session <id>` |
 
 - `select` uses the option's value, not its visible label.
 

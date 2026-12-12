@@ -1,10 +1,10 @@
 # Screenshots and Canvas
 
 ```sh
-bsk screenshot --session <id> --out viewport.png
-bsk screenshot --session <id> --ref @e3 --out element.png --json
-bsk screenshot --session <id> --full-page --out page.png
-bsk screenshot --session <id> --full-page --scope current --out loaded.png
+ph screenshot --session <id> --out viewport.png
+ph screenshot --session <id> --ref @e3 --out element.png --json
+ph screenshot --session <id> --full-page --out page.png
+ph screenshot --session <id> --full-page --scope current --out loaded.png
 ```
 
 Screenshots return a local PNG path; view the image to interpret it. `--out`
@@ -39,7 +39,7 @@ ask for an image-capable model when needed, and continue with available semantic
 To click a point seen in a Canvas image, retain that screenshot's `capture_id`:
 
 ```sh
-bsk click @e3 --capture <capture-id> --image-x <x> --image-y <y> --session <id>
+ph click @e3 --capture <capture-id> --image-x <x> --image-y <y> --session <id>
 ```
 
 Use ORIGINAL PNG coordinates and dimensions, not resized display/viewport pixels.

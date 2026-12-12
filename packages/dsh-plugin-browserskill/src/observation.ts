@@ -230,7 +230,7 @@ export class ObservationService {
   /**
    * Give model-facing work priority over the best-effort thumbnail lane.
    * The first lease cancels a pending timer and gracefully interrupts an
-   * active bsk screenshot; the last release schedules one fresh frame.
+   * active ph screenshot; the last release schedules one fresh frame.
    */
   acquireForeground(sessionId: string): () => void {
     if (!this.deps.options.enabled || this.disposed || !this.observations.has(sessionId)) {
@@ -302,7 +302,7 @@ export class ObservationService {
 
   /**
    * Interrupt the in-flight call of one session (default: the registry's
-   * current). Kills exactly the bsk children this plugin spawned for that
+   * current). Kills exactly the ph children this plugin spawned for that
    * session — same user-visible semantics as the chat Stop button (the in-flight
    * tool call fails; the agent flow may continue).
    * @returns whether an in-flight call was actually interrupted.
@@ -398,7 +398,7 @@ export class ObservationService {
   }
 
   /**
-   * Capture one frame: `bsk screenshot --json` through the runner, bytes into
+   * Capture one frame: `ph screenshot --json` through the runner, bytes into
    * the in-process ring, id onto the observation. Runs OUTSIDE the tool
    * instrumentation on purpose — no action events, no registry writes.
    * Failures keep the previous frame and back off silently.
@@ -496,7 +496,7 @@ function isSessionNotFoundCode(code: string | undefined): boolean {
   return code === "not_found" || code === "session_not_found";
 }
 
-/** Map a bsk command label onto its observation action verb. */
+/** Map a ph command label onto its observation action verb. */
 export function actionForLabel(label: string): string {
   switch (label) {
     case "session start":

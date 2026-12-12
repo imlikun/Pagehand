@@ -1,11 +1,11 @@
 /**
- * Tracks the bsk sessions this plugin created and the "current" session
+ * Tracks the ph sessions this plugin created and the "current" session
  * pointer used when a tool call omits its optional `session` arg. The pointer
  * moves to whatever session was most recently started, stopped, or operated
  * on, so a model can run several browsers side by side without repeating the
  * id on every call.
  *
- * Strict ownership boundary (the bsk daemon may be shared with other agents,
+ * Strict ownership boundary (the ph daemon may be shared with other agents,
  * terminals, or dsh instances): the registry ONLY ever holds sessions created
  * by this plugin's browser_session start action. Tools cannot see or act on any
  * other session — an explicit `session` argument naming a foreign id is an
@@ -30,7 +30,7 @@ export class SessionRegistry {
   private readonly sessions = new Map<string, TrackedSession>();
   private currentId: string | undefined;
   /**
-   * bsk session id → the DSH session ids that may clean it up: the agent
+   * ph session id → the DSH session ids that may clean it up: the agent
    * session that started it plus every ancestor along the seed lineage, so
    * archiving a conversation at ANY level of the chain reaps its browsers
    * (see archive-cleanup.ts).
@@ -136,7 +136,7 @@ export class SessionRegistry {
   }
 
   /**
-   * Record which DSH conversation(s) a freshly started bsk session belongs
+   * Record which DSH conversation(s) a freshly started ph session belongs
    * to (the starting agent's session plus its ancestors). No-op without ids
    * — e.g. a start whose caller carried no agent identity.
    */
@@ -145,7 +145,7 @@ export class SessionRegistry {
     this.dshOwners.set(sessionId, new Set(dshSessionIds));
   }
 
-  /** bsk session ids owned by the given DSH conversation (or its descendants). */
+  /** ph session ids owned by the given DSH conversation (or its descendants). */
   ownedByDsh(dshSessionId: string): string[] {
     const owned: string[] = [];
     for (const [sessionId, owners] of this.dshOwners) {
@@ -154,7 +154,7 @@ export class SessionRegistry {
     return owned;
   }
 
-  /** The DSH conversation ids owning one bsk session (empty when untracked). */
+  /** The DSH conversation ids owning one ph session (empty when untracked). */
   dshOwnersOf(sessionId: string): string[] {
     return [...(this.dshOwners.get(sessionId) ?? [])];
   }

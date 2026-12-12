@@ -281,7 +281,7 @@ async function processRecordedStep(
   try {
     await recording.observation.processDraft(tabId, recording.steps, draftIndex, producerId);
   } catch (err) {
-    console.warn(`[bsk record] observation failed for step ${draftIndex + 1}`, err);
+    console.warn(`[ph record] observation failed for step ${draftIndex + 1}`, err);
   }
 }
 
@@ -751,7 +751,7 @@ async function drainRecordingToStability(recording: ActiveRecording): Promise<bo
       return true;
     }
   }
-  console.warn("[bsk record] navigation/action queues did not stabilize at stop");
+  console.warn("[ph record] navigation/action queues did not stabilize at stop");
   return false;
 }
 
@@ -1119,7 +1119,7 @@ export async function handleRecordStop(
     const reason = outcome ? `: ${outcome.error}` : "";
     return {
       code: "protocol_error",
-      message: `failed to flush recorded steps for session ${params.session_id}${reason}; the recording is still active — retry \`bsk record stop\``,
+      message: `failed to flush recorded steps for session ${params.session_id}${reason}; the recording is still active — retry \`ph record stop\``,
     };
   }
   return { trace: outcome.trace };

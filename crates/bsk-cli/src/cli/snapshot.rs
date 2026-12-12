@@ -1,6 +1,6 @@
-//! `bsk snapshot` — aria-tree snapshot of the Agent Window's active
+//! `ph snapshot` — aria-tree snapshot of the Agent Window's active
 //! tab (M6.3). Text format is human-readable with `@eN` refs the
-//! agent feeds back into `bsk click`, `bsk fill`, etc.
+//! agent feeds back into `ph click`, `ph fill`, etc.
 
 use std::path::PathBuf;
 

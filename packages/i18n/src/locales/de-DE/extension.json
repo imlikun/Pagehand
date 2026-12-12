@@ -46,7 +46,7 @@
     "daemonVersion": "daemon v{{version}}",
     "extensionVersion": "Erweiterung v{{version}}",
     "extensionVersionHint": "Version der Erweiterung",
-    "daemonVersionHint": "bsk-Version",
+    "daemonVersionHint": "ph-Version",
     "protocolVersion": "Protokoll v{{version}}",
     "extensionProtocol": "Erweiterungsprotokoll v{{version}}",
     "daemonProtocol": "Daemon-Protokoll v{{version}}",
@@ -76,7 +76,7 @@
       "copyButton": "Aufzeichnungsanweisungen kopieren",
       "copied": "Kopiert",
       "hintDisconnected": "Verfügbar nach dem Verbinden",
-      "promptTemplate": "Verwende die `bsk`-CLI von Pagehand, um die Browseraktionen aufzuzeichnen, die ich gleich vorführe.\n\nSchritte:\n1. Führe aus: {{command}}\n2. Sobald du bestätigst, dass es gestartet ist, arbeite ich selbst im geöffneten Fenster.\n3. Nachdem ich auf Fertig geklickt habe, lies das geschriebene `./trace`-Paket (`trace.json` + `states/`) und fasse zusammen, was ich getan habe."
+      "promptTemplate": "Verwende die `ph`-CLI von Pagehand, um die Browseraktionen aufzuzeichnen, die ich gleich vorführe.\n\nSchritte:\n1. Führe aus: {{command}}\n2. Sobald du bestätigst, dass es gestartet ist, arbeite ich selbst im geöffneten Fenster.\n3. Nachdem ich auf Fertig geklickt habe, lies das geschriebene `./trace`-Paket (`trace.json` + `states/`) und fasse zusammen, was ich getan habe."
     },
     "interaction": {
       "title": "Automatisierungseinstellungen",
@@ -127,7 +127,7 @@
     "remotePermissionsHint": "Der Server kann dedizierte Aufgabenfenster steuern. Ob beim Ausleihen bestehender Tabs eine Bestätigung erforderlich ist, richtet sich nach den Automatisierungseinstellungen unten.",
     "profile": {
       "hint": "Sende diese Anweisungen an deinen Agenten, um diesen Browser zu verwenden.",
-      "unavailableHint": "Verbinden Sie dieses Browserprofil mit bsk, um die Anweisungen zu kopieren.",
+      "unavailableHint": "Verbinden Sie dieses Browserprofil mit ph, um die Anweisungen zu kopieren.",
       "copyButton": "Anweisungen kopieren",
       "copyFailed": "Die Anweisungen konnten nicht kopiert werden. Bitte versuchen Sie es erneut.",
       "promptTemplate": "Nutze für diese Aufgabe Pagehand im Browser {{name}} (Instanz-ID: {{instanceId}}). Starte jede neue Sitzung für diese Aufgabe über die passende Schnittstelle:\nCLI: {{command}}\nDeepSeek Harness: {{toolCall}}\nNutze in DeepSeek Harness den Tool-Aufruf. Führe den CLI-Befehl nicht zusätzlich aus.\nWenn diese Instanz nicht verbunden ist, halte an und bitte mich, dieses Profil wieder zu verbinden. Lasse --browser / browser nicht weg und wechsle nicht zu einer anderen Instanz.",
@@ -251,7 +251,7 @@
     "inputRedacted": "Eingabeinhalt ausgeblendet",
     "empty": "Noch keine Aufgaben aufgezeichnet. Künftige Pagehand-Vorgänge werden hier angezeigt.",
     "disconnected": "Der lokale Dienst ist getrennt. Starten Sie den Pagehand-Dienst und versuchen Sie es erneut. Der vorhandene Verlauf bleibt auf Ihrem Computer.",
-    "unsupported": "Dieser lokale Dienst unterstützt kein Vorgangsprotokoll. Aktualisieren Sie bsk und versuchen Sie es erneut.",
+    "unsupported": "Dieser lokale Dienst unterstützt kein Vorgangsprotokoll. Aktualisieren Sie ph und versuchen Sie es erneut.",
     "requestFailed": "Der Prüfverlauf konnte nicht gelesen oder gespeichert werden. Prüfen Sie den lokalen Speicher und die Verfügbarkeit der Aufgabe, oder versuchen Sie es nach Abschluss der Aufgabe erneut.",
     "privacyShort": "30 Tage lokal gespeichert. Eingabeinhalt ist ausgeblendet.",
     "privacyFull": "Der Verlauf bleibt auf Ihrem Computer. Abgeschlossene Aufgaben werden 30 Tage aufbewahrt. Eingabetexte, Skripte, Seitentext sowie URL-Pfade und -Parameter werden nicht gespeichert. Zielnamen erhalten eine grundlegende Schwärzung. Exporte enthalten dieselben geschwärzten Einträge.",

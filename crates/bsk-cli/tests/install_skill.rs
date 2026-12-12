@@ -1,4 +1,4 @@
-//! Tests for `bsk install-skill` parsing and harness helpers.
+//! Tests for `ph install-skill` parsing and harness helpers.
 
 use bsk::skill_install::{HarnessId, interactive_candidates, parse_harness_id};
 use bsk::{Cli, Command};
@@ -7,7 +7,7 @@ use clap::Parser;
 #[test]
 fn parses_install_skill_flags() {
     let cli = Cli::try_parse_from([
-        "bsk",
+        "ph",
         "install-skill",
         "--harness",
         "cursor",

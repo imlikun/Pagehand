@@ -1,4 +1,4 @@
-//! `bsk wheel` — dispatch a native Chromium mouse-wheel event.
+//! `ph wheel` — dispatch a native Chromium mouse-wheel event.
 
 use std::time::Duration;
 
@@ -199,7 +199,7 @@ mod tests {
             vec!["--delta-y", "120", "--ref", "e3", "--selector", "#panel"],
             vec!["--delta-y", "120", "--modifiers", "invalid"],
         ] {
-            let mut argv = vec!["bsk", "wheel", "--session", "s1"];
+            let mut argv = vec!["ph", "wheel", "--session", "s1"];
             argv.extend(options);
             let Command::Wheel(args) = Cli::try_parse_from(argv).unwrap().command else {
                 panic!("wheel");

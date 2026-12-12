@@ -92,7 +92,7 @@ function commandOf(argsRaw: string, callId: string): { command: string; title: s
     const args = JSON.parse(argsRaw) as InspectArgs;
     const action = typeof args.action === "string" ? args.action : "inspect";
     const command = INSPECT_COMMANDS[action] ?? action;
-    const parts = ["bsk", command, "--session"];
+    const parts = ["ph", command, "--session"];
     parts.push(
       typeof args.session === "string" && args.session !== "" ? args.session : "(current)",
     );

@@ -236,7 +236,7 @@ async fn doctor_reports_extension_connected_after_handshake() {
     let (handle, sock) = spawn_daemon().await;
     let ws_addr = handle.ws_addr();
     let home = tempfile::TempDir::new().unwrap();
-    let bsk_home = home.path().join("bsk");
+    let bsk_home = home.path().join("ph");
     std::fs::create_dir_all(&bsk_home).unwrap();
     let info = serde_json::json!({
         "pid": std::process::id(),
@@ -279,7 +279,7 @@ async fn doctor_waits_for_late_extension_on_verified_daemon() {
     let (handle, sock) = spawn_daemon().await;
     let ws_addr = handle.ws_addr();
     let home = tempfile::TempDir::new().unwrap();
-    let bsk_home = home.path().join("bsk");
+    let bsk_home = home.path().join("ph");
     std::fs::create_dir_all(&bsk_home).unwrap();
     let info = serde_json::json!({
         "pid": std::process::id(),

@@ -1,4 +1,4 @@
-//! `bsk click` / `bsk focus` / `bsk blur` / `bsk fill` / `bsk press`
+//! `ph click` / `ph focus` / `ph blur` / `ph fill` / `ph press`
 //! interaction tools.
 //!
 //! The `<target>` positional accepts either a snapshot ref (`@e3`,
@@ -98,7 +98,7 @@ pub(crate) fn split_target(
 }
 
 // ---------------------------------------------------------------------------
-// bsk click
+// ph click
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Args)]
@@ -204,7 +204,7 @@ pub fn dispatch_click(args: ClickArgs, format: Format) -> Result<(), CliError> {
 }
 
 // ---------------------------------------------------------------------------
-// bsk hover
+// ph hover
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Args)]
@@ -289,7 +289,7 @@ pub fn dispatch_hover(args: HoverArgs, format: Format) -> Result<(), CliError> {
 }
 
 // ---------------------------------------------------------------------------
-// bsk focus / bsk blur
+// ph focus / ph blur
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Args)]
@@ -407,7 +407,7 @@ pub fn dispatch_blur(args: BlurArgs, format: Format) -> Result<(), CliError> {
 }
 
 // ---------------------------------------------------------------------------
-// bsk fill
+// ph fill
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Args)]
@@ -485,7 +485,7 @@ pub fn dispatch_fill(args: FillArgs, format: Format) -> Result<(), CliError> {
 }
 
 // ---------------------------------------------------------------------------
-// bsk press
+// ph press
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Args)]
@@ -577,7 +577,7 @@ pub fn dispatch_press(args: PressArgs, format: Format) -> Result<(), CliError> {
 }
 
 // ---------------------------------------------------------------------------
-// bsk select
+// ph select
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Args)]

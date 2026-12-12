@@ -1,4 +1,4 @@
-//! `bsk window …` subcommands — Agent Window management.
+//! `ph window …` subcommands — Agent Window management.
 
 use std::path::PathBuf;
 

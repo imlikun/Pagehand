@@ -34,7 +34,7 @@ import { BROWSER_PARAM, SESSION_PARAM, SESSION_STOP_PARAMS } from "./tool-params
 
 /** Plugin configuration resolved from the Schemastery schema in index.ts. */
 export interface PluginConfig {
-  bskPath: string;
+  phPath: string;
   /** Optional durable start journal directory (isolated by host/profile when configured). */
   sessionStateDirectory?: string;
   defaultTimeoutMs: number;
@@ -62,7 +62,7 @@ export interface ToolDeps {
   starts?: SessionStarts;
 }
 
-/** Device presets supported by `bsk emulate --device`. */
+/** Device presets supported by `ph emulate --device`. */
 const DEVICE_PRESETS = [
   "iphone-14",
   "iphone-14-pro-max",
@@ -74,7 +74,7 @@ const DEVICE_PRESETS = [
 ] as const;
 
 /**
- * Run one bsk command and return its parsed JSON payload, or throw.
+ * Run one ph command and return its parsed JSON payload, or throw.
  * `observeSession` marks the run as model-facing work on that session: it is
  * instrumented into the observation service (action begin/end) and tagged so
  * interrupt() can kill exactly this child. Observation traffic itself never
@@ -124,7 +124,7 @@ async function runBsk(
           : await runOnce();
     } catch (error) {
       if (isCommandNotFound(error)) {
-        throw new Error(bskInstallMessage(deps.config.bskPath));
+        throw new Error(bskInstallMessage(deps.config.phPath));
       }
       throw error;
     }
@@ -147,7 +147,7 @@ async function runBsk(
 
 /** Build the command line shown on the pending terminal card (pure). */
 function cmdline(deps: ToolDeps, args: string[]): string {
-  return [deps.config.bskPath, ...args].join(" ");
+  return [deps.config.phPath, ...args].join(" ");
 }
 
 /** Shared completed-card presenter: terminal card with the rendered text. */
@@ -338,7 +338,7 @@ function defineBrowserOperations(deps: ToolDeps, register: DefinitionRegistrar):
           });
         } catch (error) {
           if (isCommandNotFound(error)) {
-            throw new Error(bskInstallMessage(deps.config.bskPath));
+            throw new Error(bskInstallMessage(deps.config.phPath));
           }
           throw error;
         }
@@ -362,7 +362,7 @@ function defineBrowserOperations(deps: ToolDeps, register: DefinitionRegistrar):
       name: "session.list",
       description:
         "List the browser sessions created by this plugin. Sessions owned by other programs on the " +
-        "shared bsk daemon are not visible here. The session marked `current` is the one browser_* " +
+        "shared ph daemon are not visible here. The session marked `current` is the one browser_* " +
         "tools act on when no explicit `session` is passed.",
       parameters: {},
       output: {
@@ -792,7 +792,7 @@ function defineBrowserOperations(deps: ToolDeps, register: DefinitionRegistrar):
         const cmdArgs = ["press", "--session", sessionId];
         if (args.target !== undefined) {
           if (args.target.trim().length === 0) throw new Error("target must be a non-empty string");
-          // bsk distinguishes ref vs selector via flags; positional detection is CLI-side for
+          // ph distinguishes ref vs selector via flags; positional detection is CLI-side for
           // click/fill only, so pass the explicit flag that matches the target's shape.
           if (/^@?e\d+$/.test(args.target)) {
             cmdArgs.push("--ref", args.target);
@@ -976,7 +976,7 @@ function defineBrowserOperations(deps: ToolDeps, register: DefinitionRegistrar):
         mobile: {
           type: "boolean",
           description:
-            "Emulate a mobile viewport. Requires width+height — the bsk daemon refuses " +
+            "Emulate a mobile viewport. Requires width+height — the ph daemon refuses " +
             "--mobile without viewport dimensions, so this flag cannot be used alone.",
         },
         off: { type: "boolean", description: "Clear every emulation override on the tab." },

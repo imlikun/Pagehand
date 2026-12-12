@@ -1,4 +1,4 @@
-//! `bsk wait-for-navigation` (M9.2) and `bsk wait-ms` (M9.3) — the two
+//! `ph wait-for-navigation` (M9.2) and `ph wait-ms` (M9.3) — the two
 //! "timing helper" CLI commands. `wait-for-navigation` hops through
 //! the extension via the session queue; `wait-ms` is answered entirely
 //! by the daemon (no extension involvement; no session needed).
@@ -19,7 +19,7 @@ use crate::cli::error::{CliError, Format};
 use crate::cli::navigate::{CliWaitUntil, parse_timeout_ms};
 
 // ---------------------------------------------------------------------------
-// bsk wait-for-navigation
+// ph wait-for-navigation
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Args)]
@@ -93,7 +93,7 @@ fn render_wait_for_navigation(
 }
 
 // ---------------------------------------------------------------------------
-// bsk wait-ms
+// ph wait-ms
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Args)]

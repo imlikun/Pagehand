@@ -41,9 +41,9 @@ const liveKey = Symbol.for("browser-skill.live-start-journals");
 const globals = globalThis as typeof globalThis & { [liveKey]?: Set<string> };
 const live = (globals[liveKey] ??= new Set<string>());
 
-export function defaultStartJournalDirectory(bskPath: string): string {
+export function defaultStartJournalDirectory(phPath: string): string {
   const scope = createHash("sha256")
-    .update(JSON.stringify([process.cwd(), bskPath]))
+    .update(JSON.stringify([process.cwd(), phPath]))
     .digest("hex")
     .slice(0, 24);
   return join(process.env.BSK_HOME ?? join(homedir(), ".bsk"), "dsh-starts", scope);

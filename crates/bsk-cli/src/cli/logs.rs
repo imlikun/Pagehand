@@ -1,4 +1,4 @@
-//! `bsk logs` — print the most recent daemon log file, optionally
+//! `ph logs` — print the most recent daemon log file, optionally
 //! following it.
 
 use std::fs::File;
@@ -34,7 +34,7 @@ pub fn latest_log_file() -> Result<Option<PathBuf>> {
         return Ok(None);
     }
     let mut best: Option<(String, PathBuf)> = None;
-    for entry in std::fs::read_dir(&dir).context("read bsk home dir")? {
+    for entry in std::fs::read_dir(&dir).context("read ph home dir")? {
         let entry = entry?;
         if !entry.file_type()?.is_file() {
             continue;

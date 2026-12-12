@@ -46,7 +46,7 @@
     "daemonVersion": "daemon v{{version}}",
     "extensionVersion": "擴充功能 v{{version}}",
     "extensionVersionHint": "擴充功能版本",
-    "daemonVersionHint": "bsk 版本",
+    "daemonVersionHint": "ph 版本",
     "protocolVersion": "通訊協定 v{{version}}",
     "extensionProtocol": "擴充功能通訊協定 v{{version}}",
     "daemonProtocol": "daemon 通訊協定 v{{version}}",
@@ -76,7 +76,7 @@
       "copyButton": "複製錄製指令",
       "copied": "已複製",
       "hintDisconnected": "連線後可用",
-      "promptTemplate": "用 Pagehand 的 `bsk` CLI 錄製我接下來的瀏覽器操作。\n\n步驟：\n1. 執行：{{command}}\n2. 你確認已開始後，我會在開啟的視窗裡自行操作。\n3. 我按下「完成」後，讀取寫出的 `./trace` 目錄套件（`trace.json` + `states/`），總結我做了什麼。"
+      "promptTemplate": "用 Pagehand 的 `ph` CLI 錄製我接下來的瀏覽器操作。\n\n步驟：\n1. 執行：{{command}}\n2. 你確認已開始後，我會在開啟的視窗裡自行操作。\n3. 我按下「完成」後，讀取寫出的 `./trace` 目錄套件（`trace.json` + `states/`），總結我做了什麼。"
     },
     "interaction": {
       "title": "自動化設定",
@@ -127,7 +127,7 @@
     "remotePermissionsHint": "伺服器可操作專用的工作視窗。借用既有分頁時是否需要確認，取決於下方的「自動化設定」。",
     "profile": {
       "hint": "複製後傳給 Agent，指定目前瀏覽器。",
-      "unavailableHint": "將此瀏覽器設定檔連線到 bsk 後即可複製指令。",
+      "unavailableHint": "將此瀏覽器設定檔連線到 ph 後即可複製指令。",
       "copyButton": "複製指令",
       "copyFailed": "無法複製指令，請再試一次。",
       "promptTemplate": "本次工作使用 Pagehand 的瀏覽器 {{name}}（實例 ID：{{instanceId}}）。每次為本工作建立新工作階段時，請依使用的介面執行：\nCLI：{{command}}\nDeepSeek Harness：{{toolCall}}\n使用 DeepSeek Harness 時，請呼叫上述工具，不要另外執行 CLI 指令。\n若此實例未連線，請停止並要求我重新連線此設定檔。請勿省略 --browser / browser，也不要切換至其他實例。",
@@ -251,7 +251,7 @@
     "inputRedacted": "輸入內容已隱藏",
     "empty": "尚無工作記錄。之後透過 Pagehand 執行的操作會顯示在這裡。",
     "disconnected": "本機服務未連線。啟動 Pagehand 本機服務後再試一次，既有記錄仍會儲存在電腦上。",
-    "unsupported": "目前的本機服務尚不支援操作稽核，請更新 bsk 後再試一次。",
+    "unsupported": "目前的本機服務尚不支援操作稽核，請更新 ph 後再試一次。",
     "requestFailed": "無法讀取或儲存稽核記錄。請檢查本機儲存空間，確認工作仍存在且未在執行後再試一次。",
     "privacyShort": "僅儲存在本機，預設保留 30 天。輸入內容已隱藏。",
     "privacyFull": "記錄僅儲存在本機，已結束的工作保留 30 天。輸入內文、指令碼、頁面內文以及網址路徑與參數不會儲存；目標名稱會做基本去識別化。匯出內容包含相同的去識別化記錄。",

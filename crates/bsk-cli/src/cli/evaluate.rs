@@ -1,4 +1,4 @@
-//! `bsk evaluate <expression>` — run an arbitrary JS expression inside
+//! `ph evaluate <expression>` — run an arbitrary JS expression inside
 //! the session's Agent Window (M9.1). Thin clap wrapper around the
 //! `tool.evaluate` IPC call.
 //!

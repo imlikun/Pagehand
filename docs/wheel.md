@@ -6,7 +6,7 @@ when the goal is simply to bring an existing element into view.
 
 | Entry point | Name |
 | --- | --- |
-| CLI | `bsk wheel` |
+| CLI | `ph wheel` |
 | Wire protocol | `tool.wheel` |
 | DeepSeek Harness | `browser_interact` with `action: "wheel"` |
 
@@ -15,10 +15,10 @@ when the goal is simply to bring an existing element into view.
 Use a session you own and fresh refs from an observation. The ids below are examples.
 
 ```sh
-bsk wheel --delta-y 600 --session abcd
-bsk wheel --delta-y -120 --session abcd
-bsk wheel '#panel' --delta-x -200 --session abcd --tab-id 42 --timeout 5s --json
-bsk wheel @e3 --delta-y 120 --modifiers ctrl,shift --session abcd
+ph wheel --delta-y 600 --session abcd
+ph wheel --delta-y -120 --session abcd
+ph wheel '#panel' --delta-x -200 --session abcd --tab-id 42 --timeout 5s --json
+ph wheel @e3 --delta-y 120 --modifiers ctrl,shift --session abcd
 ```
 
 Both deltas default to zero. Values must be finite numbers, and at least one

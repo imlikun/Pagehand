@@ -1,4 +1,4 @@
-//! `bsk get-html` — dump raw DOM HTML (M6.4). Optionally narrows to a
+//! `ph get-html` — dump raw DOM HTML (M6.4). Optionally narrows to a
 //! single subtree by `@eN` ref. Defaults its `--max-bytes` budget to
 //! the bsk-protocol spec (`524288`) when the user does not override
 //! it — the extension would otherwise apply the same default
@@ -26,7 +26,7 @@ pub struct GetHtmlArgs {
     #[arg(long = "tab-id")]
     pub tab_id: Option<i64>,
 
-    /// Optional `@eN` ref from the last `bsk snapshot`. Scopes the
+    /// Optional `@eN` ref from the last `ph snapshot`. Scopes the
     /// dump to the matching subtree.
     #[arg(long = "ref")]
     pub ref_: Option<String>,

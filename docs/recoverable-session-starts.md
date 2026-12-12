@@ -9,11 +9,11 @@ Managed starts now have a caller-generated request token before any browser side
 The CLI flow is:
 
 ```text
-bsk session request <token> --prepare --json
-bsk session start --request-id <token> [window options] --json
-bsk session request <token> --claim --json
-bsk session request <token> --json
-bsk session request <token> --cancel --json
+ph session request <token> --prepare --json
+ph session start --request-id <token> [window options] --json
+ph session request <token> --claim --json
+ph session request <token> --json
+ph session request <token> --cancel --json
 ```
 
 A token is `<expiry-unix-ms>:<UUID>`, generated with a random UUID. Admission deadlines must be in the next ten minutes; the plugin uses five minutes. Treat tokens as ownership handles: they are not labels, task names, or short session IDs. Ordinary `session start` remains unchanged and does not require these calls. Managed starts do not sync unrelated CLI harness skills; the plugin carries its own instructions.

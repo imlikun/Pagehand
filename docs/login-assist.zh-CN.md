@@ -6,7 +6,7 @@
 
 ## 任务接入
 
-在 Windows 上使用 PowerShell 7、本机已有的 `$env:USERPROFILE\.local\bin\bsk.ps1`、协议 1.3 和扩展版本名 `0.3.5`。沿用当前任务的会话 ID 和它自己创建的标签页 ID。请在仓库根目录调用，示例中的网址和控件名只用于说明。
+在 Windows 上使用 PowerShell 7、本机已有的 `$env:USERPROFILE\.local\bin\ph.exe`、协议 1.3 和扩展版本名 `0.3.5`。沿用当前任务的会话 ID 和它自己创建的标签页 ID。请在仓库根目录调用，示例中的网址和控件名只用于说明。
 
 ```powershell
 $params = @{
@@ -45,7 +45,7 @@ if ($LASTEXITCODE -ne 0 -or $result.resume -ne $true) { return }
 
 ## 构建与测试
 
-在仓库根目录安装工作区依赖后，运行以下命令。测试脚本使用 [模拟客户端](../tests/client/.local/bin/bsk.ps1)，不需连接真实浏览器。
+在仓库根目录安装工作区依赖后，运行以下命令。测试脚本使用 [模拟客户端](../tests/client/.local/bin/ph.ps1)，不需连接真实浏览器。
 
 ```powershell
 pnpm ext:build

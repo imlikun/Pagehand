@@ -19,7 +19,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $previousAutoStart = $env:BSK_AUTO_START
-$client = Join-Path $env:USERPROFILE '.local\bin\bsk.ps1'
+$binDir = Join-Path $env:USERPROFILE '.local\bin'
+$client = Join-Path $binDir 'ph.exe'
+if (-not (Test-Path -LiteralPath $client -PathType Leaf)) {
+    $client = Join-Path $binDir 'ph.ps1'
+}
 
 function Test-PagehandPublicRoute([string] $Address) {
     if ($Address.Length -gt 320 -or $Address -cnotmatch '\Ahttps?://[a-z0-9.-]+(?::[0-9]+)?(?:/[a-zA-Z0-9._~-]*)*\z') { return $false }

@@ -36,19 +36,19 @@ as interrupted, without resuming capture or claiming pending operations succeede
 Replace IDs with actual results. Start a session normally and keep it open:
 
 ```sh
-bsk debug start --session <id> --name 'Save fails'
-bsk navigate http://localhost:3000 --session <id>
+ph debug start --session <id> --name 'Save fails'
+ph navigate http://localhost:3000 --session <id>
 # Observe, fill and click using the normal BrowserSkill workflow.
-bsk debug operations --session <id>
-bsk debug operation <operation-id> --session <id>
-bsk debug request <request-id> --session <id> --part response
-bsk debug request <request-id> --session <id> --part response --pointer /error/code
-bsk debug request <request-id> --session <id> --part headers
-bsk debug console --session <id>
-bsk debug pages --session <id>
-bsk debug stop --session <id>
-bsk debug export --session <id> --output website-debug.json
-bsk session stop <id>
+ph debug operations --session <id>
+ph debug operation <operation-id> --session <id>
+ph debug request <request-id> --session <id> --part response
+ph debug request <request-id> --session <id> --part response --pointer /error/code
+ph debug request <request-id> --session <id> --part headers
+ph debug console --session <id>
+ph debug pages --session <id>
+ph debug stop --session <id>
+ph debug export --session <id> --output website-debug.json
+ph session stop <id>
 ```
 
 `status` lists captures. `requests` lists all traffic, including outside an action
@@ -77,11 +77,11 @@ Older extensions reject it without altering the existing `console`/`network` too
 
 ```sh
 # Capture starts before navigation; no evaluate script is needed.
-bsk debug performance --session <id>
-bsk debug aggregate --session <id> --url /api/ --slow-ms 1000
-bsk debug duplicates --session <id> --window-ms 1000
+ph debug performance --session <id>
+ph debug aggregate --session <id> --url /api/ --slow-ms 1000
+ph debug duplicates --session <id> --window-ms 1000
 # Explicitly include requests affected by rules or replay experiments.
-bsk debug aggregate --session <id> --include-controlled
+ph debug aggregate --session <id> --include-controlled
 ```
 
 Performance capture shares the existing isolated main-frame observer and lifecycle.
@@ -143,13 +143,13 @@ other debug queries. DSH exposes `debugAction: "performance" | "aggregate" |
 
 ```sh
 # Offline CLI schema; extension is null because no browser was queried.
-bsk debug capabilities
+ph debug capabilities
 # Actual extension actions, build identity, limits and unsupported features.
-bsk debug capabilities --session <id>
-bsk debug requests --session <id> --kind business --url /api/ --method POST --status 500 --limit 20 --budget 8192
-bsk debug requests --session <id> --fields status,duration_ms,resource_type
-bsk debug pin <request-id> --session <id>
-bsk debug unpin <request-id> --session <id>
+ph debug capabilities --session <id>
+ph debug requests --session <id> --kind business --url /api/ --method POST --status 500 --limit 20 --budget 8192
+ph debug requests --session <id> --fields status,duration_ms,resource_type
+ph debug pin <request-id> --session <id>
+ph debug unpin <request-id> --session <id>
 ```
 
 Request filters are combined before pagination: `--url` is a case-sensitive
@@ -185,8 +185,8 @@ independent. A `session_busy` error includes `dispatched: false`, `activity` wit
 `command_id`, method, start time and elapsed time, and a wait hint.
 
 ```sh
-bsk debug activity --session <id>
-bsk debug wait --session <id> --command-id <running-command-id> --wait-ms 10000
+ph debug activity --session <id>
+ph debug wait --session <id> --command-id <running-command-id> --wait-ms 10000
 ```
 
 These two daemon-local reads work while the browser command is running; no capture
@@ -282,7 +282,7 @@ Older history remains readable and does not gain invented fields. Stable IDs lin
 operations to requests and console entries. Capacity counters, omissions and stop
 reasons are preserved. Exporting an active capture produces a point-in-time snapshot.
 
-`bsk debug export` writes this document directly to stdout while the owning task is
+`ph debug export` writes this document directly to stdout while the owning task is
 alive. Add `--output <new-file.json>` to save atomically without overwriting a file,
 returning only path, byte count and run ID to the agent; stop capture before exporting a final record. After task teardown, use the
 extension's history page to inspect/export the record, then give the JSON file to an
@@ -369,11 +369,11 @@ Pending mocks are aborted rather than falling through to the real server.
 
 ```sh
 # Rename the live outgoing JSON field once; other fields remain intact.
-bsk debug rule_add --session <id> --rule-file rename-rule.json
-bsk debug rules --session <id>
-bsk debug rule_disable <rule-id> --session <id>
-bsk debug rule_enable <rule-id> --session <id>
-bsk debug rule_remove <rule-id> --session <id>
+ph debug rule_add --session <id> --rule-file rename-rule.json
+ph debug rules --session <id>
+ph debug rule_disable <rule-id> --session <id>
+ph debug rule_enable <rule-id> --session <id>
+ph debug rule_remove <rule-id> --session <id>
 ```
 
 `rename-rule.json`:
@@ -412,7 +412,7 @@ but executable rule objects are discarded. Ordinary captures add no Fetch work.
 ### Replay
 
 ```sh
-bsk debug replay <request-id> --session <id> --replay-file replay.json
+ph debug replay <request-id> --session <id> --replay-file replay.json
 ```
 
 ```json

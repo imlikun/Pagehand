@@ -61,7 +61,7 @@ function defaultEmulateDeps(): EmulateDeps {
  * re-apply emulation after opening a new tab.
  */
 export const EMULATE_SCOPE_NOTE =
-  "emulation overrides are per-tab (CDP target): new tabs do not inherit them — re-run `bsk emulate` on each new tab";
+  "emulation overrides are per-tab (CDP target): new tabs do not inherit them — re-run `ph emulate` on each new tab";
 
 /** Convert the wire (snake_case) UA metadata to CDP's camelCase shape. */
 export function toCdpUserAgentMetadata(meta: UserAgentMetadata): Record<string, unknown> {

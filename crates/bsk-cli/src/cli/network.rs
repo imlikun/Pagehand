@@ -1,4 +1,4 @@
-//! `bsk network` — read buffered page network responses / failures.
+//! `ph network` — read buffered page network responses / failures.
 
 use std::path::PathBuf;
 

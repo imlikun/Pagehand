@@ -78,12 +78,12 @@ fn doctor_reports_unwritable_resolved_home_without_changing_resolution() {
         let checks: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).unwrap();
         let check = checks
             .iter()
-            .find(|c| c["name"] == "bsk home writable")
+            .find(|c| c["name"] == "ph home writable")
             .unwrap();
         assert_eq!(check["status"], "fail");
         let detail = check["detail"].as_str().unwrap();
         assert!(detail.contains(home.to_str().unwrap()), "{detail}");
-        assert!(detail.contains("create bsk home"), "{detail}");
+        assert!(detail.contains("create ph home"), "{detail}");
         assert!(detail.contains("Permission denied"), "{detail}");
         assert!(
             detail.contains(if explicit {
@@ -110,7 +110,7 @@ fn inaccessible_discovery_reports_the_path_and_bsk_home_hint() {
     let temp = TempDir::new().unwrap();
     let blocked = temp.path().join("blocked");
     std::fs::create_dir(&blocked).unwrap();
-    let home = blocked.join("bsk");
+    let home = blocked.join("ph");
     std::fs::create_dir(&home).unwrap();
     let info = home.join("daemon.json");
     let original = b"inaccessible discovery must not be parsed or removed";

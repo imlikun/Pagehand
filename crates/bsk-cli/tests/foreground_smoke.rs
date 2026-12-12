@@ -16,7 +16,7 @@ fn bsk_bin() -> std::path::PathBuf {
 #[test]
 fn foreground_daemon_starts_and_stops() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
     let mut child = Command::new(bsk_bin())
         .args([
@@ -33,7 +33,7 @@ fn foreground_daemon_starts_and_stops() {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .expect("spawn bsk daemon start --foreground");
+        .expect("spawn ph daemon start --foreground");
 
     // Give the process a generous moment to come up and install signal
     // handlers (cargo test on cold caches can stagger spawn significantly).

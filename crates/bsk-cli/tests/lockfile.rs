@@ -16,7 +16,7 @@ fn with_temp_home<F: FnOnce()>(f: F) {
     let _lock = env_guard().lock().unwrap_or_else(|e| e.into_inner());
     let tmp = TempDir::new().unwrap();
     unsafe {
-        std::env::set_var(BSK_HOME_ENV, tmp.path().join("bsk"));
+        std::env::set_var(BSK_HOME_ENV, tmp.path().join("ph"));
     }
     f();
     unsafe {

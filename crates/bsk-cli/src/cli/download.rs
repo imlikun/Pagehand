@@ -1,4 +1,4 @@
-//! `bsk download` — capture one browser download and atomically commit it.
+//! `ph download` — capture one browser download and atomically commit it.
 
 use std::fs::OpenOptions;
 use std::io::Write;

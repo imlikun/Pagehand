@@ -326,7 +326,7 @@ fn refused(output: Output) {
 }
 
 // Re-exec the test binary as a gated launcher so assignment to a Job happens
-// before bsk can create a daemon. No shell or separately compiled fixture needed.
+// before ph can create a daemon. No shell or separately compiled fixture needed.
 #[test]
 #[ignore = "subprocess entry point"]
 fn launcher_process() {
@@ -351,7 +351,7 @@ fn detached_start_closes_both_pipes_and_reuses_the_daemon() {
     let mut fixture = Fixture::new();
     let exe_dir = fixture._temp.path().join("中文 bin space & %PATH% !");
     fs::create_dir(&exe_dir).unwrap();
-    fixture.exe = exe_dir.join("bsk.exe");
+    fixture.exe = exe_dir.join("ph.exe");
     fs::copy(env!("CARGO_BIN_EXE_ph"), &fixture.exe).unwrap();
     success(fixture.run(&["daemon", "start", "--port", "0"], &[]));
     let original = fixture.info();

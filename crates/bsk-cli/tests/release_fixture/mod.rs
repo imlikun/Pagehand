@@ -1,4 +1,4 @@
-//! Releases of the bsk under test for update tests. A release must report the
+//! Releases of the ph under test for update tests. A release must report the
 //! version its manifest names, so tests serve a copy whose version string is
 //! replaced by a newer one of the same length.
 
@@ -24,7 +24,7 @@ fn cached(key: &str, build: impl FnOnce() -> Vec<u8>) -> Vec<u8> {
     binary
 }
 
-/// Newer than the bsk under test and of the same length: every digit becomes
+/// Newer than the ph under test and of the same length: every digit becomes
 /// 9, so `0.3.1` becomes `9.9.9`.
 pub fn newer_version() -> String {
     let current = env!("CARGO_PKG_VERSION");
@@ -32,14 +32,14 @@ pub fn newer_version() -> String {
         .chars()
         .map(|c| if c.is_ascii_digit() { '9' } else { c })
         .collect();
-    assert_ne!(newer, current, "the bsk under test is already {current}");
+    assert_ne!(newer, current, "the ph under test is already {current}");
     newer
 }
 
-/// The bsk under test, reporting [`newer_version`]. On macOS the copy is
+/// The ph under test, reporting [`newer_version`]. On macOS the copy is
 /// signed again (ad hoc), since the kernel refuses modified signed code.
 pub fn newer_bsk(dir: &Path) -> Vec<u8> {
-    cached("newer bsk", || build_newer_bsk(dir))
+    cached("newer ph", || build_newer_bsk(dir))
 }
 
 fn build_newer_bsk(dir: &Path) -> Vec<u8> {

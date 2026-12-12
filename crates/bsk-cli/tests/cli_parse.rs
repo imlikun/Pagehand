@@ -17,7 +17,7 @@ fn parse(args: &[&str]) -> Cli {
 #[test]
 fn parses_unattended_session_without_changing_normal_defaults() {
     for unattended in [false, true] {
-        let mut argv = vec!["bsk", "session", "start"];
+        let mut argv = vec!["ph", "session", "start"];
         if unattended {
             argv.extend(["--unattended", "--no-focus"]);
         }
@@ -36,7 +36,7 @@ fn parses_unattended_session_without_changing_normal_defaults() {
 fn parses_single_borrow_override_and_confirmation_timeout() {
     use bsk::cli::tab::TabSub;
     for override_confirmation in [false, true] {
-        let mut argv = vec!["bsk", "tab", "borrow", "42", "--session", "s1"];
+        let mut argv = vec!["ph", "tab", "borrow", "42", "--session", "s1"];
         if override_confirmation {
             argv.extend(["--no-confirm", "--timeout", "120s"]);
         }
@@ -58,7 +58,7 @@ fn parses_single_borrow_override_and_confirmation_timeout() {
     }
     assert!(
         Cli::try_parse_from([
-            "bsk",
+            "ph",
             "tab",
             "borrow",
             "42",
@@ -74,7 +74,7 @@ fn parses_single_borrow_override_and_confirmation_timeout() {
 #[test]
 fn parses_upload_modes() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "upload",
         "@e1",
         "--file",
@@ -88,7 +88,7 @@ fn parses_upload_modes() {
     assert_eq!(default_args.mode, UploadModeArg::Input);
 
     let cli = parse(&[
-        "bsk",
+        "ph",
         "upload",
         "@e1",
         "--file",
@@ -105,7 +105,7 @@ fn parses_upload_modes() {
 
     assert!(
         Cli::try_parse_from([
-            "bsk",
+            "ph",
             "upload",
             "@e1",
             "--file",
@@ -121,7 +121,7 @@ fn parses_upload_modes() {
 
 #[test]
 fn parses_daemon_start_with_defaults() {
-    let cli = parse(&["bsk", "daemon", "start"]);
+    let cli = parse(&["ph", "daemon", "start"]);
     let Command::Daemon(DaemonCmd::Start(args)) = cli.command else {
         panic!("expected daemon start subcommand");
     };
@@ -134,7 +134,7 @@ fn parses_daemon_start_with_defaults() {
 #[test]
 fn parses_daemon_start_with_flags() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "daemon",
         "start",
         "--foreground",
@@ -156,10 +156,10 @@ fn parses_daemon_start_with_flags() {
 
 #[test]
 fn parses_daemon_stop_and_restart() {
-    let cli = parse(&["bsk", "daemon", "stop"]);
+    let cli = parse(&["ph", "daemon", "stop"]);
     assert!(matches!(cli.command, Command::Daemon(DaemonCmd::Stop)));
 
-    let cli = parse(&["bsk", "daemon", "restart", "--foreground"]);
+    let cli = parse(&["ph", "daemon", "restart", "--foreground"]);
     let Command::Daemon(DaemonCmd::Restart(args)) = cli.command else {
         panic!("expected daemon restart subcommand");
     };
@@ -168,17 +168,17 @@ fn parses_daemon_stop_and_restart() {
 
 #[test]
 fn parses_top_level_status_and_doctor() {
-    let cli = parse(&["bsk", "status"]);
+    let cli = parse(&["ph", "status"]);
     assert!(matches!(cli.command, Command::Status));
 
-    let cli = parse(&["bsk", "doctor"]);
+    let cli = parse(&["ph", "doctor"]);
     assert!(matches!(cli.command, Command::Doctor));
 }
 
 #[test]
 fn parses_console_command_with_context_safety_flags() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "console",
         "--session",
         "s1",
@@ -205,17 +205,16 @@ fn parses_console_command_with_context_safety_flags() {
 
 #[test]
 fn rejects_zero_console_bounds() {
-    assert!(Cli::try_parse_from(["bsk", "console", "--session", "s1", "--limit", "0"]).is_err());
+    assert!(Cli::try_parse_from(["ph", "console", "--session", "s1", "--limit", "0"]).is_err());
     assert!(
-        Cli::try_parse_from(["bsk", "console", "--session", "s1", "--max-text-chars", "0"])
-            .is_err()
+        Cli::try_parse_from(["ph", "console", "--session", "s1", "--max-text-chars", "0"]).is_err()
     );
 }
 
 #[test]
 fn parses_network_command_with_context_safety_flags() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "network",
         "--session",
         "s1",
@@ -240,22 +239,21 @@ fn parses_network_command_with_context_safety_flags() {
 
 #[test]
 fn rejects_zero_network_bounds() {
-    assert!(Cli::try_parse_from(["bsk", "network", "--session", "s1", "--limit", "0"]).is_err());
+    assert!(Cli::try_parse_from(["ph", "network", "--session", "s1", "--limit", "0"]).is_err());
     assert!(
-        Cli::try_parse_from(["bsk", "network", "--session", "s1", "--max-text-chars", "0"])
-            .is_err()
+        Cli::try_parse_from(["ph", "network", "--session", "s1", "--max-text-chars", "0"]).is_err()
     );
 }
 
 #[test]
 fn parses_install_skill_subcommand() {
-    let cli = parse(&["bsk", "install-skill", "--list"]);
+    let cli = parse(&["ph", "install-skill", "--list"]);
     assert!(matches!(cli.command, Command::InstallSkill(_)));
 }
 
 #[test]
 fn parses_update_subcommand_with_flags() {
-    let cli = parse(&["bsk", "update", "--check", "--yes", "--no-restart-daemon"]);
+    let cli = parse(&["ph", "update", "--check", "--yes", "--no-restart-daemon"]);
     let Command::Update(args) = cli.command else {
         panic!("expected update subcommand");
     };
@@ -272,13 +270,13 @@ fn duration_parser_accepts_units() {
 
 #[test]
 fn parses_nested_navigate_back_and_forward() {
-    let cli = parse(&["bsk", "navigate", "back", "--session", "s1"]);
+    let cli = parse(&["ph", "navigate", "back", "--session", "s1"]);
     let Command::Navigate(cmd) = cli.command else {
         panic!("expected navigate command");
     };
     assert!(matches!(cmd.command, Some(NavigateCmd::Back(_))));
 
-    let cli = parse(&["bsk", "navigate", "forward", "--session", "s1"]);
+    let cli = parse(&["ph", "navigate", "forward", "--session", "s1"]);
     let Command::Navigate(cmd) = cli.command else {
         panic!("expected navigate command");
     };
@@ -287,7 +285,7 @@ fn parses_nested_navigate_back_and_forward() {
 
 #[test]
 fn parses_click_count_alias() {
-    let cli = parse(&["bsk", "click", "@e1", "--session", "s1", "--count", "2"]);
+    let cli = parse(&["ph", "click", "@e1", "--session", "s1", "--count", "2"]);
     let Command::Click(args) = cli.command else {
         panic!("expected click command");
     };
@@ -296,15 +294,7 @@ fn parses_click_count_alias() {
 
 #[test]
 fn parses_hover_with_settle() {
-    let cli = parse(&[
-        "bsk",
-        "hover",
-        "@e1",
-        "--session",
-        "s1",
-        "--settle",
-        "300ms",
-    ]);
+    let cli = parse(&["ph", "hover", "@e1", "--session", "s1", "--settle", "300ms"]);
     let Command::Hover(args) = cli.command else {
         panic!("expected hover command");
     };
@@ -315,7 +305,7 @@ fn parses_hover_with_settle() {
 #[test]
 fn parses_wheel_with_target_and_deltas() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "wheel",
         "#panel",
         "--delta-x",
@@ -335,7 +325,7 @@ fn parses_wheel_with_target_and_deltas() {
 
 #[test]
 fn parses_scroll_to_target() {
-    let cli = parse(&["bsk", "scroll-to", "@e2", "--session", "s1"]);
+    let cli = parse(&["ph", "scroll-to", "@e2", "--session", "s1"]);
     let Command::ScrollTo(args) = cli.command else {
         panic!("expected scroll-to command");
     };
@@ -346,7 +336,7 @@ fn parses_scroll_to_target() {
 fn parses_scroll_to_explicit_target_tab_and_timeout() {
     for flag in ["--ref", "--selector"] {
         let cli = parse(&[
-            "bsk",
+            "ph",
             "scroll-to",
             flag,
             "e3",
@@ -376,7 +366,7 @@ fn parses_scroll_to_explicit_target_tab_and_timeout() {
 
 #[test]
 fn parses_focus_target() {
-    let cli = parse(&["bsk", "focus", "@e2", "--session", "s1"]);
+    let cli = parse(&["ph", "focus", "@e2", "--session", "s1"]);
     let Command::Focus(args) = cli.command else {
         panic!("expected focus command");
     };
@@ -385,7 +375,7 @@ fn parses_focus_target() {
 
 #[test]
 fn parses_blur_selector() {
-    let cli = parse(&["bsk", "blur", "--selector", "#search", "--session", "s1"]);
+    let cli = parse(&["ph", "blur", "--selector", "#search", "--session", "s1"]);
     let Command::Blur(args) = cli.command else {
         panic!("expected blur command");
     };
@@ -395,14 +385,14 @@ fn parses_blur_selector() {
 #[test]
 fn rejects_zero_click_count() {
     assert!(
-        Cli::try_parse_from(["bsk", "click", "@e1", "--session", "s1", "--count", "0"]).is_err()
+        Cli::try_parse_from(["ph", "click", "@e1", "--session", "s1", "--count", "0"]).is_err()
     );
 }
 
 #[test]
 fn parses_upload_with_repeated_files() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "upload",
         "@e3",
         "--file",
@@ -422,7 +412,7 @@ fn parses_upload_with_repeated_files() {
 #[test]
 fn parses_download_with_exact_output_policy() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "download",
         "#export",
         "--out",
@@ -441,7 +431,7 @@ fn parses_download_with_exact_output_policy() {
 #[test]
 fn parses_record_start_with_browser_and_url() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "record",
         "start",
         "--browser",
@@ -461,7 +451,7 @@ fn parses_record_start_with_browser_and_url() {
 
 #[test]
 fn parses_record_start_without_url() {
-    let cli = parse(&["bsk", "record", "start", "--browser", "022ca8ac"]);
+    let cli = parse(&["ph", "record", "start", "--browser", "022ca8ac"]);
     let Command::Record(RecordCmd {
         sub: RecordSub::Start(args),
     }) = cli.command
@@ -476,7 +466,7 @@ fn parses_record_start_without_url() {
 fn parses_session_start_with_window_size() {
     use bsk::cli::session::{SessionCmd, SessionSub};
     let cli = parse(&[
-        "bsk", "session", "start", "--width", "1280", "--height", "800",
+        "ph", "session", "start", "--width", "1280", "--height", "800",
     ]);
     let Command::Session(SessionCmd {
         sub: SessionSub::Start(args),
@@ -491,7 +481,7 @@ fn parses_session_start_with_window_size() {
 #[test]
 fn session_start_window_size_defaults_to_none() {
     use bsk::cli::session::{SessionCmd, SessionSub};
-    let cli = parse(&["bsk", "session", "start"]);
+    let cli = parse(&["ph", "session", "start"]);
     let Command::Session(SessionCmd {
         sub: SessionSub::Start(args),
     }) = cli.command
@@ -504,16 +494,16 @@ fn session_start_window_size_defaults_to_none() {
 
 #[test]
 fn rejects_out_of_range_session_start_window_size() {
-    assert!(Cli::try_parse_from(["bsk", "session", "start", "--width", "99"]).is_err());
-    assert!(Cli::try_parse_from(["bsk", "session", "start", "--height", "7681"]).is_err());
-    assert!(Cli::try_parse_from(["bsk", "session", "start", "--width", "abc"]).is_err());
+    assert!(Cli::try_parse_from(["ph", "session", "start", "--width", "99"]).is_err());
+    assert!(Cli::try_parse_from(["ph", "session", "start", "--height", "7681"]).is_err());
+    assert!(Cli::try_parse_from(["ph", "session", "start", "--width", "abc"]).is_err());
 }
 
 #[test]
 fn parses_window_resize() {
     use bsk::cli::window::{WindowCmd, WindowSub};
     let cli = parse(&[
-        "bsk",
+        "ph",
         "window",
         "resize",
         "--session",
@@ -538,7 +528,7 @@ fn parses_window_resize() {
 fn rejects_invalid_window_resize_dimensions() {
     assert!(
         Cli::try_parse_from([
-            "bsk",
+            "ph",
             "window",
             "resize",
             "--session",
@@ -552,7 +542,7 @@ fn rejects_invalid_window_resize_dimensions() {
     );
     assert!(
         Cli::try_parse_from([
-            "bsk",
+            "ph",
             "window",
             "resize",
             "--session",
@@ -565,13 +555,13 @@ fn rejects_invalid_window_resize_dimensions() {
         .is_err()
     );
     // width/height are required for resize.
-    assert!(Cli::try_parse_from(["bsk", "window", "resize", "--session", "s1"]).is_err());
+    assert!(Cli::try_parse_from(["ph", "window", "resize", "--session", "s1"]).is_err());
 }
 
 #[test]
 fn parses_emulate_with_device_preset() {
     use bsk::cli::emulate::EmulateArgs;
-    let cli = parse(&["bsk", "emulate", "--session", "s1", "--device", "iphone-14"]);
+    let cli = parse(&["ph", "emulate", "--session", "s1", "--device", "iphone-14"]);
     let Command::Emulate(EmulateArgs {
         session,
         device,
@@ -589,7 +579,7 @@ fn parses_emulate_with_device_preset() {
 #[test]
 fn parses_emulate_manual_overrides() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "emulate",
         "--session",
         "s1",
@@ -626,7 +616,7 @@ fn parses_emulate_manual_overrides() {
 
 #[test]
 fn parses_emulate_off() {
-    let cli = parse(&["bsk", "emulate", "--session", "s1", "--off"]);
+    let cli = parse(&["ph", "emulate", "--session", "s1", "--off"]);
     let Command::Emulate(args) = cli.command else {
         panic!("expected emulate subcommand");
     };
@@ -636,7 +626,7 @@ fn parses_emulate_off() {
 #[test]
 fn parses_emulate_no_mobile_no_touch() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "emulate",
         "--session",
         "s1",
@@ -660,7 +650,7 @@ fn rejects_conflicting_emulate_flags() {
         &["--mobile", "--no-mobile"][..],
         &["--touch", "--no-touch"][..],
     ] {
-        let mut argv = vec!["bsk", "emulate", "--session", "s1", "--device", "iphone-14"];
+        let mut argv = vec!["ph", "emulate", "--session", "s1", "--device", "iphone-14"];
         argv.extend_from_slice(extra);
         assert!(Cli::try_parse_from(argv).is_err());
     }
@@ -671,7 +661,7 @@ fn rejects_invalid_emulate_values() {
     // Zero / out-of-range dimensions.
     assert!(
         Cli::try_parse_from([
-            "bsk",
+            "ph",
             "emulate",
             "--session",
             "s1",
@@ -685,7 +675,7 @@ fn rejects_invalid_emulate_values() {
     // Non-positive dpr.
     assert!(
         Cli::try_parse_from([
-            "bsk",
+            "ph",
             "emulate",
             "--session",
             "s1",
@@ -700,7 +690,7 @@ fn rejects_invalid_emulate_values() {
     );
     assert!(
         Cli::try_parse_from([
-            "bsk",
+            "ph",
             "emulate",
             "--session",
             "s1",
@@ -716,7 +706,7 @@ fn rejects_invalid_emulate_values() {
     // Zero touch points.
     assert!(
         Cli::try_parse_from([
-            "bsk",
+            "ph",
             "emulate",
             "--session",
             "s1",
@@ -729,7 +719,7 @@ fn rejects_invalid_emulate_values() {
 
 #[test]
 fn parses_session_start_no_focus() {
-    let cli = parse(&["bsk", "session", "start", "--no-focus"]);
+    let cli = parse(&["ph", "session", "start", "--no-focus"]);
     let Command::Session(SessionCmd {
         sub: SessionSub::Start(args),
     }) = cli.command
@@ -750,7 +740,7 @@ fn parses_signed_wheel_deltas_and_optional_axes() {
             (12.5, -600.0),
         ),
     ] {
-        let mut argv = vec!["bsk", "wheel", "--session", "s1"];
+        let mut argv = vec!["ph", "wheel", "--session", "s1"];
         argv.extend(options);
         let Command::Wheel(args) = parse(&argv).command else {
             panic!("expected wheel");
@@ -767,7 +757,7 @@ fn rejects_invalid_wheel_numbers_and_timeouts() {
         vec!["--delta-y", "oops"],
         vec!["--delta-y", "120", "--timeout", "0ms"],
     ] {
-        let mut argv = vec!["bsk", "wheel", "--session", "s1"];
+        let mut argv = vec!["ph", "wheel", "--session", "s1"];
         argv.extend(options);
         assert!(Cli::try_parse_from(argv).is_err());
     }
@@ -776,7 +766,7 @@ fn rejects_invalid_wheel_numbers_and_timeouts() {
 #[test]
 fn canvas_click_requires_complete_capture_coordinates() {
     let cli = parse(&[
-        "bsk",
+        "ph",
         "click",
         "e1",
         "--session",
@@ -799,7 +789,7 @@ fn canvas_click_requires_complete_capture_coordinates() {
         vec!["--image-x", "12"],
         vec!["--capture", "image", "--image-x", "12"],
     ] {
-        let mut argv = vec!["bsk", "click", "e1", "--session", "test"];
+        let mut argv = vec!["ph", "click", "e1", "--session", "test"];
         argv.extend(extra);
         assert!(Cli::try_parse_from(argv).is_err());
     }

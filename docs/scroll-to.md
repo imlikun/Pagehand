@@ -7,7 +7,7 @@ distance or scroll direction. Use [wheel](wheel.md) for native directional wheel
 
 | Entry point | Name |
 | --- | --- |
-| CLI | `bsk scroll-to` |
+| CLI | `ph scroll-to` |
 | Wire protocol | `tool.scroll_to` |
 | DeepSeek Harness | `browser_interact` with `action: "scroll-to"` |
 
@@ -17,8 +17,8 @@ Use a session you started and a fresh ref from an observation. The ids below are
 examples; substitute the session, tab and ref returned by your own calls.
 
 ```sh
-bsk scroll-to @e3 --session abcd --tab-id 42 --timeout 5s --json
-bsk scroll-to --selector '#details' --session abcd
+ph scroll-to @e3 --session abcd --tab-id 42 --timeout 5s --json
+ph scroll-to --selector '#details' --session abcd
 ```
 
 Supply exactly one target: a positional ref or selector, `--ref`, or `--selector`.

@@ -14,7 +14,7 @@ to open that profile, verify its Profile Path at `chrome://version`, and copy th
 profile instructions. Do not infer the mapping from a single Connected browser
 or Chrome process command lines.
 
-Run `bsk browsers --json` to check that the supplied instance is connected, then
+Run `ph browsers --json` to check that the supplied instance is connected, then
 pass `--browser <instance-id>` on every new session for this task. A previously
 verified unique label also works. If the target is missing or ambiguous, stop and
 report it; never omit the selector or substitute another instance to recover.
@@ -26,9 +26,9 @@ extension reinstall or storage reset, obtain the instance mapping again.
 List before borrowing, and return the tab as soon as the relevant step ends:
 
 ```sh
-bsk tab list --scope user --session <id>
-bsk tab borrow <tab-id> --session <id>
-bsk tab return <tab-id> --session <id>
+ph tab list --scope user --session <id>
+ph tab borrow <tab-id> --session <id>
+ph tab return <tab-id> --session <id>
 ```
 
 Borrowing selects the borrowed tab within the Agent Window, preserving the default
@@ -65,7 +65,7 @@ are unsupported; screenshots work.
 
 ## Parallel tasks and shared login state
 
-This guidance applies to the `bsk` CLI skill; the DSH plugin is a separate
+This guidance applies to the `ph` CLI skill; the DSH plugin is a separate
 skill with plugin-owned session visibility.
 
 Sessions started in the same browser profile share one cookie jar and one set
@@ -78,10 +78,10 @@ serial.
 
 Before starting tasks in parallel:
 
-1. `bsk session list --json` and keep the sessions whose `browser_instance_id`
+1. `ph session list --json` and keep the sessions whose `browser_instance_id`
    matches the browser you will use.
 2. Drop your own session, then for each remaining session run
-   `bsk tab list --session <id> --scope agent --json` and collect the tab URLs.
+   `ph tab list --session <id> --scope agent --json` and collect the tab URLs.
 3. Compare those URLs against each task's planned target domain.
 
 `tab list --scope all` is not sufficient here: it returns only the requesting

@@ -1,4 +1,4 @@
-//! End-to-end `bsk status --json` and `bsk doctor` tests.
+//! End-to-end `ph status --json` and `ph doctor` tests.
 
 #![cfg(unix)]
 
@@ -37,7 +37,7 @@ fn wait_for_pid_exit(pid: i32, timeout: Duration) -> bool {
 fn bsk_status_json_returns_structured_payload() {
     let _guard = status_cmd_test_guard();
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
     // Isolate the status rendering check from any user daemon on port 52800.
@@ -59,10 +59,10 @@ fn bsk_status_json_returns_structured_payload() {
         .env("BSK_BROWSER_WAIT_MS", "0")
         .env("RUST_LOG", "warn")
         .output()
-        .expect("run bsk status");
+        .expect("run ph status");
     assert!(
         out.status.success(),
-        "bsk status failed: stdout={}\nstderr={}",
+        "ph status failed: stdout={}\nstderr={}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
@@ -95,10 +95,10 @@ fn bsk_status_json_returns_structured_payload() {
 fn bsk_doctor_runs_without_running_daemon() {
     let _guard = status_cmd_test_guard();
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
-    // `bsk doctor` auto-spawns the daemon when none is running; use a short
+    // `ph doctor` auto-spawns the daemon when none is running; use a short
     // browser-connect wait so the test doesn't block for 5 s.
     let out = Command::new(bsk_bin())
         .args(["doctor"])
@@ -106,12 +106,12 @@ fn bsk_doctor_runs_without_running_daemon() {
         .env("RUST_LOG", "warn")
         .env("BSK_DOCTOR_BROWSER_WAIT_MS", "200")
         .output()
-        .expect("run bsk doctor");
+        .expect("run ph doctor");
     assert_eq!(out.status.code(), Some(1));
     let stdout = String::from_utf8(out.stdout).unwrap();
     assert!(
-        stdout.contains("bsk home writable"),
-        "doctor should mention bsk home check: {stdout}"
+        stdout.contains("ph home writable"),
+        "doctor should mention ph home check: {stdout}"
     );
     assert!(
         stdout.contains("daemon running"),
@@ -140,10 +140,10 @@ fn bsk_doctor_runs_without_running_daemon() {
 fn bsk_doctor_json_returns_structured_checks() {
     let _guard = status_cmd_test_guard();
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
-    // `bsk doctor` auto-spawns the daemon when none is running; use a short
+    // `ph doctor` auto-spawns the daemon when none is running; use a short
     // browser-connect wait so the test doesn't block for 5 s.
     let out = Command::new(bsk_bin())
         .args(["--json", "doctor"])
@@ -151,7 +151,7 @@ fn bsk_doctor_json_returns_structured_checks() {
         .env("RUST_LOG", "warn")
         .env("BSK_DOCTOR_BROWSER_WAIT_MS", "200")
         .output()
-        .expect("run bsk doctor --json");
+        .expect("run ph doctor --json");
     assert_eq!(out.status.code(), Some(1));
     let stdout = String::from_utf8(out.stdout).unwrap();
     let parsed: serde_json::Value =
@@ -160,7 +160,7 @@ fn bsk_doctor_json_returns_structured_checks() {
     assert!(
         checks
             .iter()
-            .any(|check| check["name"] == "bsk home writable"),
+            .any(|check| check["name"] == "ph home writable"),
         "doctor JSON should include home check: {stdout}"
     );
     assert!(
@@ -188,7 +188,7 @@ fn bsk_doctor_json_returns_structured_checks() {
 fn bsk_doctor_does_not_treat_live_non_daemon_pid_as_running() {
     let _guard = status_cmd_test_guard();
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(home.join("run")).unwrap();
 
     let mut child = Command::new("sleep")
@@ -223,7 +223,7 @@ fn bsk_doctor_does_not_treat_live_non_daemon_pid_as_running() {
         .env("BSK_HOME", &home)
         .env("RUST_LOG", "warn")
         .output()
-        .expect("run bsk doctor --json");
+        .expect("run ph doctor --json");
     assert_eq!(out.status.code(), Some(1));
     let stdout = String::from_utf8(out.stdout).unwrap();
     let checks: Vec<serde_json::Value> = serde_json::from_str(stdout.trim()).unwrap();
@@ -241,7 +241,7 @@ fn bsk_doctor_does_not_treat_live_non_daemon_pid_as_running() {
 fn bsk_doctor_flags_pid_mismatch_against_running_daemon() {
     let _guard = status_cmd_test_guard();
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
     // Bring up a real daemon so the socket is live and IPC works.
@@ -282,7 +282,7 @@ fn bsk_doctor_flags_pid_mismatch_against_running_daemon() {
         .env("BSK_HOME", &home)
         .env("RUST_LOG", "warn")
         .output()
-        .expect("bsk doctor --json");
+        .expect("ph doctor --json");
     assert_eq!(out.status.code(), Some(1));
     let stdout = String::from_utf8(out.stdout).unwrap();
     let checks: Vec<serde_json::Value> = serde_json::from_str(stdout.trim()).unwrap();
@@ -301,7 +301,7 @@ fn bsk_doctor_flags_pid_mismatch_against_running_daemon() {
         "daemon running detail should mention both pids; got {detail}"
     );
 
-    // Restore the real pid so cleanup `bsk daemon stop` can find the daemon.
+    // Restore the real pid so cleanup `ph daemon stop` can find the daemon.
     std::fs::write(&info_path, serde_json::to_vec_pretty(&original).unwrap()).unwrap();
     let _ = decoy.kill();
     let _ = decoy.wait();

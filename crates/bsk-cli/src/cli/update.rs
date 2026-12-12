@@ -182,7 +182,7 @@ impl UpdateManifest {
         platform_key: &str,
     ) -> Result<Option<UpdateCandidate>> {
         let current = Version::parse(current_version.trim_start_matches('v'))
-            .context("parse current bsk version")?;
+            .context("parse current ph version")?;
         if self.version <= current {
             return Ok(None);
         }
@@ -190,7 +190,7 @@ impl UpdateManifest {
         let asset = self
             .assets
             .get(platform_key)
-            .with_context(|| format!("no bsk release asset for platform `{platform_key}`"))?
+            .with_context(|| format!("no ph release asset for platform `{platform_key}`"))?
             .clone();
 
         Ok(Some(UpdateCandidate {
@@ -210,7 +210,7 @@ impl ArchiveKind {
         } else if url.ends_with(".zip") {
             Ok(Self::Zip)
         } else {
-            bail!("unsupported bsk archive type: {url}");
+            bail!("unsupported ph archive type: {url}");
         }
     }
 }
@@ -250,7 +250,7 @@ fn run(args: UpdateArgs, format: Format) -> Result<()> {
                 asset_url: None,
                 install_action: None,
                 daemon: None,
-                message: format!("bsk {current_version} is already up to date"),
+                message: format!("ph {current_version} is already up to date"),
             },
         );
     };
@@ -267,7 +267,7 @@ fn run(args: UpdateArgs, format: Format) -> Result<()> {
                 install_action: None,
                 daemon: None,
                 message: format!(
-                    "bsk {} is available (current {})",
+                    "ph {} is available (current {})",
                     candidate.latest, candidate.current
                 ),
             },
@@ -292,7 +292,7 @@ fn run(args: UpdateArgs, format: Format) -> Result<()> {
 
     let restart = install_candidate_with_client(&candidate, args.restart_daemon, &client)?;
     let updated = format!(
-        "updated bsk from {} to {}",
+        "updated ph from {} to {}",
         candidate.current, candidate.latest
     );
     let (daemon, message) = match restart {
@@ -336,7 +336,7 @@ pub fn current_platform_key() -> Result<&'static str> {
         ("linux", "aarch64") => Ok("linux-arm64"),
         ("linux", "x86_64") => Ok("linux-x64"),
         ("windows", "x86_64") => Ok("windows-x64"),
-        (os, arch) => bail!("unsupported platform for bsk auto-update: {os}-{arch}"),
+        (os, arch) => bail!("unsupported platform for ph auto-update: {os}-{arch}"),
     }
 }
 
@@ -478,7 +478,7 @@ fn install_candidate_with_client(
             record.fail(&err, recovery);
             if restored {
                 Err(err.context(format!(
-                    "update to {} rolled back; bsk {} is still installed",
+                    "update to {} rolled back; ph {} is still installed",
                     candidate.latest, candidate.current
                 )))
             } else {
@@ -488,7 +488,7 @@ fn install_candidate_with_client(
     }
 }
 
-/// The daemon answering on this bsk home, if one does. Errors are left to
+/// The daemon answering on this ph home, if one does. Errors are left to
 /// the stop that follows, which reports them.
 fn running_daemon() -> Option<crate::daemon::info::DaemonInfo> {
     use crate::daemon::probe::{self, PROBE_TIMEOUT, Probe};
@@ -563,7 +563,7 @@ pub(crate) fn self_install_candidate(
     install_verified(candidate, target, &client, record, lock, cancelled)
 }
 
-/// Where to turn when bsk cannot write next to its own executable.
+/// Where to turn when ph cannot write next to its own executable.
 pub(crate) fn installer_hint(target: &Path) -> String {
     format!(
         "update {} with the installer or package manager that put it there",
@@ -572,7 +572,7 @@ pub(crate) fn installer_hint(target: &Path) -> String {
 }
 
 /// Download the candidate's release archive, verify its sha256 checksum,
-/// and extract the `bsk` binary. Archives without a checksum are
+/// and extract the `ph` binary. Archives without a checksum are
 /// refused — auto-update never installs unverifiable bytes.
 pub(crate) fn download_candidate_binary(
     candidate: &UpdateCandidate,
@@ -587,7 +587,7 @@ pub(crate) fn download_candidate_binary(
     let archive = fetch_bytes_with_client(client, &candidate.asset.url)?;
     verify_sha256(&archive, expected_sha)?;
     let kind = ArchiveKind::from_url(&candidate.asset.url)?;
-    extract_bsk_binary(&archive, kind)
+    extract_ph_binary(&archive, kind)
 }
 
 /// What a daemon may do with a newer version it finds.
@@ -600,7 +600,7 @@ pub(crate) enum AutoUpdatePolicy {
     /// A terminal or supervisor owns this daemon (`--foreground`). Only that
     /// owner can restart it, so leave the upgrade to `ph update`.
     HostManaged,
-    /// bsk cannot write next to its executable; its installer must update it.
+    /// ph cannot write next to its executable; its installer must update it.
     NotWritable,
 }
 
@@ -666,7 +666,7 @@ pub fn verify_sha256(bytes: &[u8], expected_hex: &str) -> Result<()> {
     let actual = hex_sha256(bytes);
     let expected = expected_hex.trim().to_ascii_lowercase();
     if actual != expected {
-        bail!("downloaded bsk archive checksum mismatch: expected {expected}, got {actual}");
+        bail!("downloaded ph archive checksum mismatch: expected {expected}, got {actual}");
     }
     Ok(())
 }
@@ -711,7 +711,7 @@ enum HintAction<'a> {
     Command,
     /// `ph update`, then a restart by the daemon's terminal or supervisor.
     CommandThenHost,
-    /// bsk cannot write next to this executable.
+    /// ph cannot write next to this executable.
     Installer(&'a Path),
 }
 
@@ -736,18 +736,18 @@ fn update_hint_for_cache(
     (latest_version > current).then(|| update_hint_text(&current, &latest_version, action))
 }
 
-/// CLI hint wording. With auto-update on, the daemon upgrades bsk itself so
+/// CLI hint wording. With auto-update on, the daemon upgrades ph itself so
 /// the hint only announces that; otherwise it names who must apply it.
 fn update_hint_text(current: &Version, latest: &Version, action: HintAction<'_>) -> String {
-    let available = format!("A new bsk version is available: {current} -> {latest}.");
+    let available = format!("A new ph version is available: {current} -> {latest}.");
     match action {
-        HintAction::Daemon => format!("{available} The daemon will upgrade bsk automatically."),
+        HintAction::Daemon => format!("{available} The daemon will upgrade ph automatically."),
         HintAction::Command => format!("{available} Run `ph update`."),
         HintAction::CommandThenHost => format!(
             "{available} Run `ph update`, then restart the daemon in its terminal or supervisor."
         ),
         HintAction::Installer(target) => format!(
-            "{available} bsk cannot write next to {}; {}.",
+            "{available} ph cannot write next to {}; {}.",
             target.display(),
             installer_hint(target)
         ),
@@ -917,7 +917,7 @@ fn cached_update_hint(
 fn confirm_update(candidate: &UpdateCandidate) -> Result<bool> {
     dialoguer::Confirm::new()
         .with_prompt(format!(
-            "Update bsk from {} to {}?",
+            "Update ph from {} to {}?",
             candidate.current, candidate.latest
         ))
         .default(true)
@@ -943,10 +943,10 @@ fn render_report(format: Format, report: &UpdateReport) -> Result<()> {
     Ok(())
 }
 
-pub fn extract_bsk_binary(archive_bytes: &[u8], kind: ArchiveKind) -> Result<Vec<u8>> {
+pub fn extract_ph_binary(archive_bytes: &[u8], kind: ArchiveKind) -> Result<Vec<u8>> {
     match kind {
-        ArchiveKind::TarGz => extract_bsk_from_tar_gz(archive_bytes),
-        ArchiveKind::Zip => extract_bsk_from_zip(archive_bytes),
+        ArchiveKind::TarGz => extract_ph_from_tar_gz(archive_bytes),
+        ArchiveKind::Zip => extract_ph_from_zip(archive_bytes),
     }
 }
 
@@ -990,7 +990,7 @@ impl Installed {
         match self.restore() {
             Ok(()) => restored(),
             Err(err) => {
-                tracing::error!(error = %format_args!("{err:#}"), "could not restore the previous bsk executable");
+                tracing::error!(error = %format_args!("{err:#}"), "could not restore the previous ph executable");
                 self.restore_failed()
             }
         }
@@ -1017,7 +1017,7 @@ impl Installed {
 /// The previous executable is no longer at the target path; only the user can
 /// move it back.
 #[derive(Debug, thiserror::Error)]
-#[error("the previous bsk executable could not be moved back to {target}")]
+#[error("the previous ph executable could not be moved back to {target}")]
 pub(crate) struct PreviousNotRestored {
     pub(crate) previous: PathBuf,
     pub(crate) target: PathBuf,
@@ -1026,7 +1026,7 @@ pub(crate) struct PreviousNotRestored {
 impl PreviousNotRestored {
     fn action(&self) -> String {
         format!(
-            "stop bsk, then move {} to {}",
+            "stop ph, then move {} to {}",
             self.previous.display(),
             self.target.display()
         )
@@ -1085,7 +1085,7 @@ fn replace_binary_atomically(target: &Path, binary: &[u8]) -> Result<PathBuf> {
     Ok(previous)
 }
 
-/// Whether bsk can put a new executable next to `target`. An installation it
+/// Whether ph can put a new executable next to `target`. An installation it
 /// cannot write belongs to the installer or package manager that made it.
 pub(crate) fn ensure_replaceable(target: &Path) -> Result<()> {
     let dir = target
@@ -1096,7 +1096,7 @@ pub(crate) fn ensure_replaceable(target: &Path) -> Result<()> {
         .write(true)
         .create_new(true)
         .open(&probe)
-        .with_context(|| format!("bsk cannot create files in {}", dir.display()))?;
+        .with_context(|| format!("ph cannot create files in {}", dir.display()))?;
     let _ = std::fs::remove_file(&probe);
     Ok(())
 }
@@ -1157,7 +1157,7 @@ pub(crate) fn installed_executable() -> Result<&'static Path> {
     static EXE: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
     EXE.get_or_init(|| std::env::current_exe().ok())
         .as_deref()
-        .context("locate current bsk executable")
+        .context("locate current ph executable")
 }
 
 /// Best-effort removal of what earlier updates left next to `exe`: previous
@@ -1270,26 +1270,26 @@ fn sync_dir(dir: &Path) {
     }
 }
 
-fn extract_bsk_from_tar_gz(archive_bytes: &[u8]) -> Result<Vec<u8>> {
+fn extract_ph_from_tar_gz(archive_bytes: &[u8]) -> Result<Vec<u8>> {
     let decoder = GzDecoder::new(Cursor::new(archive_bytes));
     let mut archive = tar::Archive::new(decoder);
-    for entry in archive.entries().context("read bsk tar.gz entries")? {
-        let mut entry = entry.context("read bsk tar.gz entry")?;
-        let path = entry.path().context("read bsk tar.gz entry path")?;
-        if path.file_name().is_some_and(|name| name == "bsk") {
+    for entry in archive.entries().context("read ph tar.gz entries")? {
+        let mut entry = entry.context("read ph tar.gz entry")?;
+        let path = entry.path().context("read ph tar.gz entry path")?;
+        if path.file_name().is_some_and(|name| name == "ph") {
             let mut bytes = Vec::new();
             entry
                 .read_to_end(&mut bytes)
-                .context("read bsk binary from tar.gz")?;
+                .context("read ph binary from tar.gz")?;
             return Ok(bytes);
         }
     }
-    bail!("bsk binary not found in tar.gz archive");
+    bail!("ph binary not found in tar.gz archive");
 }
 
-fn extract_bsk_from_zip(archive_bytes: &[u8]) -> Result<Vec<u8>> {
+fn extract_ph_from_zip(archive_bytes: &[u8]) -> Result<Vec<u8>> {
     let cursor = Cursor::new(archive_bytes);
-    let mut archive = zip::ZipArchive::new(cursor).context("read bsk zip archive")?;
+    let mut archive = zip::ZipArchive::new(cursor).context("read ph zip archive")?;
     for index in 0..archive.len() {
         let mut file = archive
             .by_index(index)
@@ -1298,14 +1298,14 @@ fn extract_bsk_from_zip(archive_bytes: &[u8]) -> Result<Vec<u8>> {
             .file_name()
             .and_then(|name| name.to_str())
             .unwrap_or("");
-        if name == "bsk.exe" || name == "bsk" {
+        if name == "ph.exe" {
             let mut bytes = Vec::new();
             file.read_to_end(&mut bytes)
-                .context("read bsk binary from zip")?;
+                .context("read ph binary from zip")?;
             return Ok(bytes);
         }
     }
-    bail!("bsk binary not found in zip archive");
+    bail!("ph binary not found in zip archive");
 }
 
 fn hex_sha256(bytes: &[u8]) -> String {
@@ -1329,13 +1329,13 @@ mod tests {
     fn parses_new_and_legacy_manifest_asset_shapes() {
         let manifest = UpdateManifest::from_slice(
             br#"{
-                "name": "bsk",
+                "name": "ph",
                 "version": "0.2.0",
                 "tag": "cli-v0.2.0",
-                "release_url": "https://github.com/Tencent/BrowserSkill/releases/tag/cli-v0.2.0",
+                "release_url": "https://github.com/imlikun/Pagehand/releases/tag/cli-v0.2.0",
                 "assets": {
                     "darwin-arm64": {
-                        "url": "https://example.test/bsk.tar.gz",
+                        "url": "https://example.test/ph.tar.gz",
                         "sha256": "abc123"
                     },
                     "linux-x64": "https://example.test/legacy.tar.gz"
@@ -1347,7 +1347,7 @@ mod tests {
         assert_eq!(manifest.version.to_string(), "0.2.0");
         assert_eq!(
             manifest.assets["darwin-arm64"].url,
-            "https://example.test/bsk.tar.gz"
+            "https://example.test/ph.tar.gz"
         );
         assert_eq!(
             manifest.assets["darwin-arm64"].sha256.as_deref(),
@@ -1364,13 +1364,13 @@ mod tests {
     fn classifies_newer_manifest_as_update_candidate() {
         let manifest = UpdateManifest::from_slice(
             br#"{
-                "name": "bsk",
+                "name": "ph",
                 "version": "0.2.0",
                 "tag": "cli-v0.2.0",
-                "release_url": "https://github.com/Tencent/BrowserSkill/releases/tag/cli-v0.2.0",
+                "release_url": "https://github.com/imlikun/Pagehand/releases/tag/cli-v0.2.0",
                 "assets": {
                     "linux-x64": {
-                        "url": "https://example.test/bsk.tar.gz",
+                        "url": "https://example.test/ph.tar.gz",
                         "sha256": "abc123"
                     }
                 }
@@ -1401,16 +1401,16 @@ mod tests {
     }
 
     #[test]
-    fn extracts_bsk_binary_from_tar_gz_archive() {
-        let archive = tar_gz_with_bsk(b"new binary");
-        let extracted = extract_bsk_binary(&archive, ArchiveKind::TarGz).unwrap();
+    fn extracts_ph_binary_from_tar_gz_archive() {
+        let archive = tar_gz_with_ph(b"new binary");
+        let extracted = extract_ph_binary(&archive, ArchiveKind::TarGz).unwrap();
         assert_eq!(extracted, b"new binary");
     }
 
     #[test]
-    fn extracts_bsk_binary_from_zip_archive() {
-        let archive = zip_with_bsk_exe(b"windows binary");
-        let extracted = extract_bsk_binary(&archive, ArchiveKind::Zip).unwrap();
+    fn extracts_ph_binary_from_zip_archive() {
+        let archive = zip_with_ph_exe(b"windows binary");
+        let extracted = extract_ph_binary(&archive, ArchiveKind::Zip).unwrap();
         assert_eq!(extracted, b"windows binary");
     }
 
@@ -1422,7 +1422,7 @@ mod tests {
     #[test]
     fn concurrent_updates_of_one_executable_take_turns_and_leave_it_intact() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk");
+        let target = tmp.path().join("ph");
         std::fs::write(&target, b"old binary").unwrap();
         let barrier = std::sync::Arc::new(std::sync::Barrier::new(4));
         let binaries: Vec<Vec<u8>> = (0..4).map(|i| format!("new binary {i}").into()).collect();
@@ -1458,7 +1458,7 @@ mod tests {
         }
         let content = std::fs::read(&target).unwrap();
         assert!(installed.contains(&&content), "{content:?}");
-        assert_eq!(dir_names(tmp.path()), ["bsk"], "no staged file is left");
+        assert_eq!(dir_names(tmp.path()), ["ph"], "no staged file is left");
     }
 
     /// Files in `dir`, except update lock files, which stay by design.
@@ -1476,7 +1476,7 @@ mod tests {
     #[test]
     fn replaces_binary_atomically_and_keeps_the_previous_one() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk");
+        let target = tmp.path().join("ph");
         std::fs::write(&target, b"old binary").unwrap();
 
         let installed = install_binary(&target, b"new binary", locked(&target)).unwrap();
@@ -1492,14 +1492,14 @@ mod tests {
         }
 
         installed.discard();
-        assert_eq!(dir_names(tmp.path()), ["bsk"]);
+        assert_eq!(dir_names(tmp.path()), ["ph"]);
     }
 
     #[cfg(not(windows))]
     #[test]
     fn restores_the_previous_binary() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk");
+        let target = tmp.path().join("ph");
         std::fs::write(&target, b"old binary").unwrap();
         let installed = install_binary(&target, b"new binary", locked(&target)).unwrap();
 
@@ -1509,7 +1509,7 @@ mod tests {
         );
 
         assert_eq!(std::fs::read(&target).unwrap(), b"old binary");
-        assert_eq!(dir_names(tmp.path()), ["bsk"]);
+        assert_eq!(dir_names(tmp.path()), ["ph"]);
         // Restoring twice finds nothing to move and names the manual step.
         let error = installed.restore().unwrap_err();
         assert!(
@@ -1530,10 +1530,10 @@ mod tests {
     fn installation_needs_a_writable_directory() {
         use std::os::unix::fs::PermissionsExt;
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk");
+        let target = tmp.path().join("ph");
         std::fs::write(&target, b"old binary").unwrap();
         ensure_replaceable(&target).unwrap();
-        assert_eq!(dir_names(tmp.path()), ["bsk"]);
+        assert_eq!(dir_names(tmp.path()), ["ph"]);
 
         std::fs::set_permissions(tmp.path(), std::fs::Permissions::from_mode(0o555)).unwrap();
         let writable = std::fs::File::create(tmp.path().join("probe")).is_ok();
@@ -1555,7 +1555,7 @@ mod tests {
     #[cfg(unix)]
     fn script(dir: &Path, body: &str) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
-        let path = dir.join("bsk");
+        let path = dir.join("ph");
         std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         path
@@ -1571,7 +1571,7 @@ mod tests {
             "echo 'ph 9.9.9'; exit 3",
             "echo 'ph 9.9.8'",
             "echo 'ph 9.9.9-rc.1'",
-            "echo 'bsk 9.9.9'",
+            "echo 'other-tool 9.9.9'",
             "echo 'not ph'",
             "exit 0",
         ] {
@@ -1613,7 +1613,7 @@ mod tests {
     #[test]
     fn a_rolled_back_process_can_install_again() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let target = tmp.path().join("bsk");
+        let target = tmp.path().join("ph");
         std::fs::copy(std::env::current_exe().unwrap(), &target).unwrap();
         let original = std::fs::read(&target).unwrap();
         let mut child = std::process::Command::new(&target)
@@ -1655,14 +1655,14 @@ mod tests {
     #[test]
     fn leftovers_belong_to_their_process_until_it_exits() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let exe = tmp.path().join("bsk.exe");
+        let exe = tmp.path().join("ph.exe");
         std::fs::write(&exe, b"current").unwrap();
         let own = std::process::id();
         for name in [
-            format!(".bsk.exe.old-{own}-1"),
-            format!(".bsk.exe.new-{own}-2"),
-            ".bsk.exe.old-4294967295-3".to_string(),
-            ".bsk.exe.new-garbage".to_string(),
+            format!(".ph.exe.old-{own}-1"),
+            format!(".ph.exe.new-{own}-2"),
+            ".ph.exe.old-4294967295-3".to_string(),
+            ".ph.exe.new-garbage".to_string(),
             ".other.exe.old-1-1".to_string(),
         ] {
             std::fs::write(tmp.path().join(name), b"leftover").unwrap();
@@ -1684,10 +1684,10 @@ mod tests {
         assert_eq!(
             found,
             [
-                (".bsk.exe.new-garbage".to_string(), None),
-                (format!(".bsk.exe.new-{own}-2"), Some(own)),
-                (".bsk.exe.old-4294967295-3".to_string(), Some(u32::MAX)),
-                (format!(".bsk.exe.old-{own}-1"), Some(own)),
+                (".ph.exe.new-garbage".to_string(), None),
+                (format!(".ph.exe.new-{own}-2"), Some(own)),
+                (".ph.exe.old-4294967295-3".to_string(), Some(u32::MAX)),
+                (format!(".ph.exe.old-{own}-1"), Some(own)),
             ]
             .into_iter()
             .collect()
@@ -1697,10 +1697,10 @@ mod tests {
         assert_eq!(
             dir_names(tmp.path()),
             [
-                format!(".bsk.exe.new-{own}-2"),
-                format!(".bsk.exe.old-{own}-1"),
+                format!(".ph.exe.new-{own}-2"),
+                format!(".ph.exe.old-{own}-1"),
                 ".other.exe.old-1-1".to_string(),
-                "bsk.exe".to_string(),
+                "ph.exe".to_string(),
             ]
         );
     }
@@ -1720,13 +1720,13 @@ mod tests {
     fn update_hint_is_generated_only_for_newer_versions() {
         let manifest = UpdateManifest::from_slice(
             br#"{
-                "name": "bsk",
+                "name": "ph",
                 "version": "0.2.0",
                 "tag": "cli-v0.2.0",
-                "release_url": "https://github.com/Tencent/BrowserSkill/releases/tag/cli-v0.2.0",
+                "release_url": "https://github.com/imlikun/Pagehand/releases/tag/cli-v0.2.0",
                 "assets": {
                     "linux-x64": {
-                        "url": "https://example.test/bsk.tar.gz",
+                        "url": "https://example.test/ph.tar.gz",
                         "sha256": "abc123"
                     }
                 }
@@ -1738,14 +1738,14 @@ mod tests {
         let hint = update_hint_for_manifest(&manifest, "0.1.7", "linux-x64", false).unwrap();
         assert_eq!(
             hint.as_deref(),
-            Some("A new bsk version is available: 0.1.7 -> 0.2.0. Run `ph update`.")
+            Some("A new ph version is available: 0.1.7 -> 0.2.0. Run `ph update`.")
         );
-        // Auto-update on: the daemon upgrades bsk itself.
+        // Auto-update on: the daemon upgrades ph itself.
         let hint = update_hint_for_manifest(&manifest, "0.1.7", "linux-x64", true).unwrap();
         assert_eq!(
             hint.as_deref(),
             Some(
-                "A new bsk version is available: 0.1.7 -> 0.2.0. The daemon will upgrade bsk automatically."
+                "A new ph version is available: 0.1.7 -> 0.2.0. The daemon will upgrade ph automatically."
             )
         );
         assert!(
@@ -1856,12 +1856,12 @@ mod tests {
         write_update_cache(&path, &fresh_newer).unwrap();
         assert_eq!(
             cached_update_hint(&path, "0.1.7", now, false, None).unwrap(),
-            Some("A new bsk version is available: 0.1.7 -> 0.2.0. Run `ph update`.".to_string())
+            Some("A new ph version is available: 0.1.7 -> 0.2.0. Run `ph update`.".to_string())
         );
         assert_eq!(
             cached_update_hint(&path, "0.1.7", now, true, None).unwrap(),
             Some(
-                "A new bsk version is available: 0.1.7 -> 0.2.0. The daemon will upgrade bsk automatically.".to_string()
+                "A new ph version is available: 0.1.7 -> 0.2.0. The daemon will upgrade ph automatically.".to_string()
             )
         );
 
@@ -1899,8 +1899,8 @@ mod tests {
         let tmp = tempfile::TempDir::new().unwrap();
         let path = tmp.path().join("update-check.json");
         let now = now_epoch_secs();
-        let manual = "A new bsk version is available: 0.1.7 -> 0.2.0. Run `ph update`.";
-        let automatic = "A new bsk version is available: 0.1.7 -> 0.2.0. The daemon will upgrade bsk automatically.";
+        let manual = "A new ph version is available: 0.1.7 -> 0.2.0. Run `ph update`.";
+        let automatic = "A new ph version is available: 0.1.7 -> 0.2.0. The daemon will upgrade ph automatically.";
         for (recorded, local, expected) in [
             (Some(false), true, manual),
             (Some(true), false, automatic),
@@ -1937,7 +1937,7 @@ mod tests {
             },
         )
         .unwrap();
-        let exe = Path::new("/opt/bsk/bin/bsk");
+        let exe = Path::new("/opt/ph/bin/ph");
         let skipped = |target: Version| {
             UpdateRecord::skipped(
                 UpdateSource::Daemon,
@@ -1952,10 +1952,10 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(
-            hint.starts_with("A new bsk version is available: 0.1.7 -> 0.2.0."),
+            hint.starts_with("A new ph version is available: 0.1.7 -> 0.2.0."),
             "{hint}"
         );
-        assert!(hint.contains("/opt/bsk/bin/bsk"), "{hint}");
+        assert!(hint.contains("/opt/ph/bin/ph"), "{hint}");
         assert!(hint.contains("installer or package manager"), "{hint}");
 
         let host_managed = UpdateRecord::skipped(
@@ -2027,7 +2027,7 @@ mod tests {
             tag: "cli-v0.2.0".to_string(),
             release_url: None,
             asset: ManifestAsset {
-                url: "https://example.test/bsk.tar.gz".to_string(),
+                url: "https://example.test/ph.tar.gz".to_string(),
                 sha256: Some("abc123".to_string()),
             },
         }
@@ -2052,7 +2052,7 @@ mod tests {
         UpdateRecord {
             result: state::UpdateResult::Failed,
             retry_after_epoch_secs: Some(retry_after),
-            ..UpdateRecord::start(UpdateSource::Daemon, &target, Path::new("bsk"))
+            ..UpdateRecord::start(UpdateSource::Daemon, &target, Path::new("ph"))
         }
     }
 
@@ -2177,7 +2177,7 @@ mod tests {
         assert!(result.is_err());
     }
 
-    fn tar_gz_with_bsk(binary: &[u8]) -> Vec<u8> {
+    fn tar_gz_with_ph(binary: &[u8]) -> Vec<u8> {
         let mut tar_bytes = Vec::new();
         {
             let mut builder = tar::Builder::new(&mut tar_bytes);
@@ -2185,7 +2185,7 @@ mod tests {
             header.set_size(binary.len() as u64);
             header.set_mode(0o755);
             header.set_cksum();
-            builder.append_data(&mut header, "bsk", binary).unwrap();
+            builder.append_data(&mut header, "ph", binary).unwrap();
             builder.finish().unwrap();
         }
 
@@ -2194,12 +2194,12 @@ mod tests {
         encoder.finish().unwrap()
     }
 
-    fn zip_with_bsk_exe(binary: &[u8]) -> Vec<u8> {
+    fn zip_with_ph_exe(binary: &[u8]) -> Vec<u8> {
         let mut cursor = Cursor::new(Vec::new());
         {
             let mut writer = zip::ZipWriter::new(&mut cursor);
             writer
-                .start_file("bsk.exe", zip::write::SimpleFileOptions::default())
+                .start_file("ph.exe", zip::write::SimpleFileOptions::default())
                 .unwrap();
             writer.write_all(binary).unwrap();
             writer.finish().unwrap();

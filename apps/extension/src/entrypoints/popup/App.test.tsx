@@ -209,7 +209,7 @@ describe("App", () => {
     expect(screen.queryByText(/^扩展 v/)).toBeNull();
     expect(screen.queryByText(/^daemon v/)).toBeNull();
     expect(screen.getByTitle("扩展版本").textContent).toBe(`Ext ${EXTENSION_VERSION}`);
-    expect(screen.getByTitle("bsk 版本").textContent).toBe(`CLI ${mockDaemonVersion}`);
+    expect(screen.getByTitle("ph 版本").textContent).toBe(`CLI ${mockDaemonVersion}`);
     expect(screen.getByText("03c3e47f")).toBeTruthy();
 
     const copyButton = screen.getByRole("button", { name: "复制实例 ID" });
@@ -317,7 +317,7 @@ describe("App", () => {
     expect(copied).toContain("03c3e47f");
     expect(copied).toContain("--browser 03c3e47f");
     expect(copied).toContain('--purpose "发布 wiki 文档"');
-    expect(copied).not.toMatch(/bsk record start[^\n]*--url/);
+    expect(copied).not.toMatch(/ph record start[^\n]*--url/);
     expect(copied).toContain("./trace");
     expect(copied).toContain("trace.json");
     expect(copied).toContain("states/");
@@ -472,7 +472,7 @@ describe("App", () => {
     fireEvent.click(copyButton);
 
     const copied = vi.mocked(navigator.clipboard.writeText).mock.calls[0]?.[0] ?? "";
-    expect(copied).toContain('bsk record start --browser 03c3e47f --purpose "게시물 작성"');
+    expect(copied).toContain('ph record start --browser 03c3e47f --purpose "게시물 작성"');
     expect(copied).toContain("\n\n단계:\n1.");
     expect(copied).toContain("`./trace`");
     expect(copied).toContain("`trace.json` + `states/`");

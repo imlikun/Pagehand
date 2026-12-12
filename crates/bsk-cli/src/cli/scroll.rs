@@ -1,4 +1,4 @@
-//! `bsk scroll-to` — bring a target element into the visible viewport.
+//! `ph scroll-to` — bring a target element into the visible viewport.
 
 use std::time::Duration;
 

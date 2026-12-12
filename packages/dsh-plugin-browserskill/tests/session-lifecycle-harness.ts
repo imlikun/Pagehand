@@ -80,7 +80,7 @@ export function harness(
     queue,
     observation,
     config: {
-      bskPath: "bsk",
+      phPath: "ph",
       defaultTimeoutMs: 120000,
       maxSessions: 5,
       observationEnabled: true,

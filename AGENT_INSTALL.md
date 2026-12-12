@@ -1,7 +1,7 @@
 # Pagehand — Agent setup
 
 Pagehand ships a compatible `browser-skill` skill. Setup is complete when the intended
-harness can load `browser-skill`, `bsk doctor` reports no `fail` checks, and a
+harness can load `browser-skill`, `ph doctor` reports no `fail` checks, and a
 small browser task succeeds and cleans up its session. Doctor alone does not
 verify skill installation or discovery: no installed skill is reported as `N/A`.
 Explain remaining warnings; a local process identity warning permits browser use
@@ -21,7 +21,7 @@ over working IPC. Never use `sudo`; the user installs the browser extension.
 
 The 0.3.5 client and daemon use protocol 1.3. An extension-only upgrade can
 keep the installed Pagehand 0.3.3+vendor.1 client and daemon. Skip skill installation if it is already set up.
-Use `ph --version` or the compatible `bsk --version` to check the version.
+Use `ph --version` to check the version.
 
 For a fresh build, use this repository and follow [the build notes](MAINTENANCE.md).
 The CLI installers require a Pagehand CLI release with a version manifest and
@@ -31,17 +31,17 @@ binaries. An extension-only release does not include these artifacts.
 
 - **DeepSeek Harness (`dsh`):** follow the [plugin setup](packages/dsh-plugin-browserskill/README.md)
   for the user's profile. The plugin supplies its own skill and native tools;
-  skip `bsk install-skill`.
+  skip `ph install-skill`.
 - **Other supported harnesses:** inspect the available IDs and paths:
 
   ```sh
-  bsk install-skill --list --json
+  ph install-skill --list --json
   ```
 
   Install into the intended harness explicitly. For Cursor, for example:
 
   ```sh
-  bsk install-skill --harness cursor --json
+  ph install-skill --harness cursor --json
   ```
 
   Replace `cursor` with the ID from the list. Explicit `--harness` works even
@@ -58,13 +58,13 @@ only after daemon discovery succeeds, so a startup failure cannot repair an old
 skill through that path. Verify discovery in Step 5, using a new chat if the
 current one still has the old skill loaded.
 
-## 3. Run `bsk doctor`
+## 3. Run `ph doctor`
 
 In WorkBuddy/CodeBuddy, or hosts that reap command children, first follow the
 [host setup guide](docs/sandboxed-agents.md). Reuse the existing `BSK_HOME` and
 probe with `BSK_AUTO_START=0`. If the daemon is missing and no task is starting
 it, use the host's managed background facility (`run_in_background: true` when
-supported) to run `bsk daemon start --foreground`. Keep that task running and
+supported) to run `ph daemon start --foreground`. Keep that task running and
 verify status from a separate tool call before continuing. A permission error
 or timeout does not establish absence; inspect the actual error rather than
 launching again. The guide covers PowerShell, unavailable background facilities
@@ -75,7 +75,7 @@ workflow, including doctor and sessions; do not rely on earlier shell exports.
 Ordinary local hosts retain their normal automatic startup.
 
 ```bash
-bsk doctor
+ph doctor
 ```
 
 Each `fail` row prints a `hint` — follow it and re-run once. When auto-start is
@@ -100,7 +100,7 @@ after ongoing tasks finish. Keep one Pagehand installation per browser profile.
   and save it. Follow the [remote verification steps](docs/remote-extension-connection.md#pair-and-verify);
   installing the extension or generating a link alone does not establish a connection.
 
-After the user completes the browser-side step, run `bsk doctor` on the Agent's
+After the user completes the browser-side step, run `ph doctor` on the Agent's
 machine. For a managed remote server, use its `BSK_HOME` and `BSK_AUTO_START=0`.
 
 ## 5. Verify skill discovery and first use
@@ -110,10 +110,10 @@ a new agent session or profile restart to discover the skill, tell the user how
 to do that and report verification as pending until it has been loaded there.
 
 Use the installed skill to open `https://example.com` and summarize the page.
-For CLI harnesses, start with `bsk session start --no-focus --json`, retain the
+For CLI harnesses, start with `ph session start --no-focus --json`, retain the
 returned session ID, then navigate and observe using `--session <id>`. Stop that
-session with `bsk session stop <id>` on success or failure. With multiple browsers,
-use `bsk browsers` and add `--browser <id>` when starting the session.
+session with `ph session stop <id>` on success or failure. With multiple browsers,
+use `ph browsers` and add `--browser <id>` when starting the session.
 For dsh, use its injected `browser_*` tools instead.
 
 For the WorkBuddy/CodeBuddy or child-reaping-host workflow, use separate tool

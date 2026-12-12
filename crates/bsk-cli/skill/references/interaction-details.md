@@ -18,7 +18,7 @@ There is no default token cap. With `observe --max-tokens <n>`, follow a returne
 `next_cursor`/`@more` when relevant content remains:
 
 ```sh
-bsk observe --cursor <token> --session <id>
+ph observe --cursor <token> --session <id>
 ```
 
 Each page replaces the ref map: use its refs before continuing and never reuse
@@ -33,4 +33,4 @@ sequence cursors. `emulate --device iphone-14` affects one tab; `--off` restores
 `evaluate` is a last resort: inspect JSON `.ok`, since a script exception can have
 CLI exit code 0. Never evaluate secrets. `record start` captures user actions;
 read its help first and never record banking, SSO or password-manager pages.
-Use `bsk --help` to find navigation/history, tab, wait and window commands.
+Use `ph --help` to find navigation/history, tab, wait and window commands.

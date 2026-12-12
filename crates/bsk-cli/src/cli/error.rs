@@ -181,7 +181,7 @@ fn hint_for(
         .and_then(|info| info.hint)
         .or_else(|| match err {
             CliError::Local(error) => recovery_hint(error).or(Some(
-                "is the daemon running? try `ph daemon start` or `bsk status`",
+                "is the daemon running? try `ph daemon start` or `ph status`",
             )),
             _ => None,
         })
@@ -409,7 +409,7 @@ mod tests {
         let local: CliError = anyhow::anyhow!("daemon unreachable").into();
         let exit = local.exit_code();
         let hint = hint_for(&local, render_info_for(&local).as_ref()).or(Some(
-            "is the daemon running? try `ph daemon start` or `bsk status`",
+            "is the daemon running? try `ph daemon start` or `ph status`",
         ));
         let json = json_error_string(&local, exit, hint);
         let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
@@ -473,7 +473,7 @@ mod tests {
             assert!(human.contains(recovery_action));
             assert!(!human.contains("run_in_background"));
             assert!(human.contains(&format!("hint: {}", failure.hint())));
-            assert!(!human.contains("try `ph daemon start` or `bsk status`"));
+            assert!(!human.contains("try `ph daemon start` or `ph status`"));
         }
     }
 
@@ -487,7 +487,7 @@ mod tests {
         ));
         assert_eq!(
             hint_for(&cli, None),
-            Some("is the daemon running? try `ph daemon start` or `bsk status`")
+            Some("is the daemon running? try `ph daemon start` or `ph status`")
         );
     }
 
@@ -535,7 +535,7 @@ mod tests {
                 .get("hint")
                 .and_then(|v| v.as_str())
                 .unwrap()
-                .contains("bsk observe")
+                .contains("ph observe")
         );
         assert!(
             !parsed

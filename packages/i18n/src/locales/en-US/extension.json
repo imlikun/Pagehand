@@ -46,7 +46,7 @@
     "daemonVersion": "daemon v{{version}}",
     "extensionVersion": "extension v{{version}}",
     "extensionVersionHint": "Extension version",
-    "daemonVersionHint": "bsk version",
+    "daemonVersionHint": "ph version",
     "protocolVersion": "protocol v{{version}}",
     "extensionProtocol": "extension protocol v{{version}}",
     "daemonProtocol": "daemon protocol v{{version}}",
@@ -76,7 +76,7 @@
       "copyButton": "Copy recording instructions",
       "copied": "Copied",
       "hintDisconnected": "Available when connected",
-      "promptTemplate": "Use Pagehand's `bsk` CLI to record the browser actions I'm about to demonstrate.\n\nSteps:\n1. Run: {{command}}\n2. Once you confirm it's started, I'll operate in the opened window myself.\n3. After I click Finish, read the written `./trace` bundle (`trace.json` + `states/`) and summarize what I did."
+      "promptTemplate": "Use Pagehand's `ph` CLI to record the browser actions I'm about to demonstrate.\n\nSteps:\n1. Run: {{command}}\n2. Once you confirm it's started, I'll operate in the opened window myself.\n3. After I click Finish, read the written `./trace` bundle (`trace.json` + `states/`) and summarize what I did."
     },
     "interaction": {
       "title": "Automation settings",
@@ -127,7 +127,7 @@
     "remotePermissionsHint": "The server can control dedicated task windows. Confirmation for borrowing existing tabs follows the Automation settings below.",
     "profile": {
       "hint": "Send these instructions to your agent to use this browser.",
-      "unavailableHint": "Connect this browser profile to bsk to copy its instructions.",
+      "unavailableHint": "Connect this browser profile to ph to copy its instructions.",
       "copyButton": "Copy instructions",
       "copyFailed": "Could not copy the instructions. Please try again.",
       "promptTemplate": "For this task, use Pagehand in browser {{name}} (instance ID: {{instanceId}}). Start every new session for this task with the appropriate interface:\nCLI: {{command}}\nDeepSeek Harness: {{toolCall}}\nIn DeepSeek Harness, use the tool call instead of running the CLI command separately.\nIf this instance is not connected, stop and ask me to reconnect this profile. Do not omit --browser / browser or switch to another instance.",
@@ -251,7 +251,7 @@
     "inputRedacted": "Input content hidden",
     "empty": "No tasks recorded yet. Future Pagehand operations will appear here.",
     "disconnected": "The local service is disconnected. Start the Pagehand service and retry. Existing history remains on your computer.",
-    "unsupported": "This local service does not support operation auditing. Update bsk and retry.",
+    "unsupported": "This local service does not support operation auditing. Update ph and retry.",
     "requestFailed": "Could not read or save audit history. Check local storage and task availability, or retry after the task ends.",
     "privacyShort": "Saved locally for 30 days. Input content is hidden.",
     "privacyFull": "History stays on your computer. Finished tasks are kept for 30 days. Input bodies, scripts, page text, and URL paths and parameters are not saved. Target names receive basic redaction. Exports contain the same redacted records.",

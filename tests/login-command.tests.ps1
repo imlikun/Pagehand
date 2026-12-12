@@ -6,7 +6,7 @@ $initial = $env:BSK_AUTO_START
 $count = 0
 try {
     $env:USERPROFILE = Join-Path $PSScriptRoot 'client'
-    if (-not (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.local\bin\bsk.ps1'))) { throw 'No mock client' }
+    if (-not (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.local\bin\ph.ps1'))) { throw 'No mock client' }
     $script = Join-Path $PSScriptRoot '..\Login-Assist.ps1'
     $env:BSK_AUTO_START = 'fixture'
     $request = @{ Session='test-1'; TabId=42; Login='https://id.example.test/login'; ReturnTo='https://app.example.test/console'; Ready='#signed-in' }

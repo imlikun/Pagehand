@@ -1,4 +1,4 @@
-//! `bsk request-help` — pause and ask the human to complete an in-page
+//! `ph request-help` — pause and ask the human to complete an in-page
 //! step (captcha / login / confirmation). Blocks until the user acts in
 //! the browser overlay or the call times out.
 

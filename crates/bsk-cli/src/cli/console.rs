@@ -1,4 +1,4 @@
-//! `bsk console` — read buffered page console/log/exception messages.
+//! `ph console` — read buffered page console/log/exception messages.
 
 use std::path::PathBuf;
 

@@ -2,7 +2,7 @@
 //! the new executable, and exits only once that daemon serves the release's
 //! version on its port. When the new executable fails its self-check, or its
 //! daemon cannot start, the previous executable is put back and the running
-//! daemon keeps serving on its port. `bsk update` restarts the daemon with the
+//! daemon keeps serving on its port. `ph update` restarts the daemon with the
 //! same guarantees.
 //!
 //! On Windows these tests need a host that permits Job breakaway; CI runs
@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 
 use sha2::{Digest, Sha256};
 
-const EXE: &str = if cfg!(windows) { "bsk.exe" } else { "bsk" };
+const EXE: &str = if cfg!(windows) { "ph.exe" } else { "ph" };
 const MARKER: &[u8] = b"auto-update-handover-fixture";
 
 /// Serves a manifest naming [`release_fixture::newer_version`] and an
@@ -121,7 +121,7 @@ fn archive(binary: &[u8]) -> (Vec<u8>, &'static str) {
     let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
     archive
         .start_file(
-            "bsk.exe",
+            "ph.exe",
             zip::write::SimpleFileOptions::default()
                 .compression_method(zip::CompressionMethod::Stored),
         )
@@ -137,7 +137,7 @@ fn archive(binary: &[u8]) -> (Vec<u8>, &'static str) {
     header.set_size(binary.len() as u64);
     header.set_mode(0o755);
     header.set_cksum();
-    tar.append_data(&mut header, "bsk", Cursor::new(binary))
+    tar.append_data(&mut header, "ph", Cursor::new(binary))
         .unwrap();
     let mut gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
     gzip.write_all(&tar.into_inner().unwrap()).unwrap();
@@ -155,7 +155,7 @@ struct Fixture {
 }
 
 impl Fixture {
-    /// An installation of the current bsk whose next release is `release`.
+    /// An installation of the current ph whose next release is `release`.
     fn new(release: impl FnOnce(&Path) -> Vec<u8>) -> Self {
         Self::with_archive_delay(release, Duration::ZERO)
     }
@@ -200,7 +200,7 @@ impl Fixture {
         command
     }
 
-    /// Start a daemon as `bsk` starts one in the background, so it installs
+    /// Start a daemon as `ph` starts one in the background, so it installs
     /// updates itself, and return its pid. It checks for updates at once.
     fn start_daemon(&self, port: u16) -> u32 {
         self.start_daemon_idling_after(port, "60s")
@@ -248,7 +248,7 @@ impl Fixture {
         pid
     }
 
-    /// `bsk --json update --yes`, returning its report.
+    /// `ph --json update --yes`, returning its report.
     fn update(&self) -> serde_json::Value {
         let out = self
             .command()
@@ -351,12 +351,12 @@ impl Drop for Fixture {
     }
 }
 
-/// The release: the bsk under test, reporting the newer version.
+/// The release: the ph under test, reporting the newer version.
 fn newer_bsk(dir: &Path) -> Vec<u8> {
     release_fixture::newer_bsk(dir)
 }
 
-/// The bsk under test with a trailing marker: a different file that still
+/// The ph under test with a trailing marker: a different file that still
 /// reports the current version, not the one its manifest names.
 fn mislabelled_bsk(_: &Path) -> Vec<u8> {
     let mut binary = fs::read(env!("CARGO_BIN_EXE_ph")).unwrap();

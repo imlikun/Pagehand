@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-install.ps1 — install the bsk CLI on Windows from GitHub Releases.
+install.ps1 — install the ph CLI on Windows from GitHub Releases.
 
 .DESCRIPTION
-Downloads the latest (or pinned) bsk release for Windows x64,
-extracts bsk.exe to a user-local directory, and adds it to PATH.
+Downloads the latest (or pinned) ph release for Windows x64,
+extracts ph.exe to a user-local directory, and adds it to PATH.
 
 Usage:
   irm https://raw.githubusercontent.com/imlikun/Pagehand/main/install.ps1 | iex
@@ -103,7 +103,7 @@ function Add-ToBashProfile {
     # Single-quote the literal directory; only the existing PATH is expanded.
     $shellQuote = "'" + [char]34 + "'" + [char]34 + "'"
     $quotedPath = "'" + $unixPath.Replace("'", $shellQuote) + "'"
-    $exportLine = "export PATH=${quotedPath}:`"`$PATH`"  # bsk CLI"
+    $exportLine = "export PATH=${quotedPath}:`"`$PATH`"  # ph CLI"
 
     if (Test-Path -LiteralPath $BashRc) {
         $content = [System.IO.File]::ReadAllText($BashRc)
@@ -136,7 +136,7 @@ function Install-Binary {
         if ($LASTEXITCODE -ne 0) {
             $daemonHome = if ($env:BSK_HOME) { $env:BSK_HOME } else { Join-Path $HOME ".bsk" }
             $daemonInfoPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Join-Path $daemonHome "daemon.json"))
-            throw "could not stop bsk daemon; installation was not changed. Stop any running bsk daemon, remove '$daemonInfoPath', then retry the installer."
+            throw "could not stop ph daemon; installation was not changed. Stop any running ph daemon, remove '$daemonInfoPath', then retry the installer."
         }
         if ([System.IO.File]::Exists($Target)) {
             # PowerShell 5.1 converts $null to an empty path for string parameters.
@@ -181,10 +181,10 @@ function Main {
     # ARM64 is not in the current release matrix. Require a published entry
     # before attempting it, while preserving legacy x64 installs without a manifest.
     if ($platform.ArchId -eq "arm64" -and -not $asset) {
-        Write-Die "version.json does not list a Windows ARM64 package for bsk $version"
+        Write-Die "version.json does not list a Windows ARM64 package for ph $version"
     }
 
-    $archiveName = "bsk-v${version}-$($platform.TargetTriple).zip"
+    $archiveName = "ph-v${version}-$($platform.TargetTriple).zip"
     $downloadUrl = "${GitHub}/releases/download/${tag}/${archiveName}"
     $expectedSha = if ($asset) { $asset.sha256 } else { $null }
     if (-not $expectedSha) {
@@ -225,15 +225,15 @@ function Main {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         [System.IO.Compression.ZipFile]::ExtractToDirectory($archivePath, $tempDir)
 
-        if (-not (Test-Path -LiteralPath (Join-Path $tempDir "bsk.exe"))) {
-            Write-Die "bsk.exe not found in archive"
+        if (-not (Test-Path -LiteralPath (Join-Path $tempDir "ph.exe"))) {
+            Write-Die "ph.exe not found in archive"
         }
 
         [System.IO.Directory]::CreateDirectory($InstallDir) | Out-Null
 
-        Install-Binary -Source (Join-Path $tempDir "bsk.exe") -Target (Join-Path $InstallDir "bsk.exe")
+        Install-Binary -Source (Join-Path $tempDir "ph.exe") -Target (Join-Path $InstallDir "ph.exe")
 
-        Write-Log "installed bsk to $InstallDir\bsk.exe"
+        Write-Log "installed ph to $InstallDir\ph.exe"
 
         # Add to session PATH (current shell)
         Add-ToSessionPath $InstallDir
@@ -245,19 +245,19 @@ function Main {
         Add-ToBashProfile $InstallDir
 
         # Verify
-        $bskPath = Join-Path $InstallDir "bsk.exe"
-        & $bskPath --version
-        if ($LASTEXITCODE -ne 0) { throw "installed bsk failed verification" }
+        $phPath = Join-Path $InstallDir "ph.exe"
+        & $phPath --version
+        if ($LASTEXITCODE -ne 0) { throw "installed ph failed verification" }
 
-        $command = Get-Command bsk -ErrorAction SilentlyContinue
-        if (-not $command -or $command.CommandType -ne "Application" -or $command.Source -ine $bskPath) {
-            Write-Log "warning: 'bsk' does not resolve to $bskPath in this session; check Get-Command bsk -All for a conflicting command"
+        $command = Get-Command ph -ErrorAction SilentlyContinue
+        if (-not $command -or $command.CommandType -ne "Application" -or $command.Source -ine $phPath) {
+            Write-Log "warning: 'ph' does not resolve to $phPath in this session; check Get-Command ph -All for a conflicting command"
         }
 
         Write-Log "done"
         Write-Host ""
         Write-Host "This PATH check covers the current session only; a new terminal may prefer a Machine PATH entry or alias."
-        Write-Host "In a new PowerShell terminal, run Get-Command bsk -All and confirm the first result is $bskPath."
+        Write-Host "In a new PowerShell terminal, run Get-Command ph -All and confirm the first result is $phPath."
     }
     finally {
         Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue

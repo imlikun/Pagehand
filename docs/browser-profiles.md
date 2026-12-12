@@ -17,8 +17,8 @@ not launch Chrome or accept Chrome's `--profile-directory` argument.
 You can also copy the **Instance ID** from the popup and use it directly:
 
 ```sh
-bsk browsers --json
-bsk session start --browser <instance-id> --json
+ph browsers --json
+ph session start --browser <instance-id> --json
 ```
 
 Replace the placeholder with the popup's instance ID, not Chrome's extension ID,
@@ -28,14 +28,14 @@ The instruction only copies text: it does not start a session or change settings
 
 For a reusable human-readable selector, use the pencil beside the current browser
 name in the extension popup to edit and save **Browser name**,
-then confirm it appears in `bsk browsers`. Keep names unique among connected browsers;
+then confirm it appears in `ph browsers`. Keep names unique among connected browsers;
 label matching is exact and duplicate labels are rejected as ambiguous. Saving a name
 briefly reconnects BrowserSkill so the daemon sees it immediately. Renaming is disabled
 while that browser has active tasks, so a display-name edit cannot interrupt them. You
 can then start a session with, for example:
 
 ```sh
-bsk session start --browser "Work profile" --json
+ph session start --browser "Work profile" --json
 ```
 
 If the target is offline, reconnect BrowserSkill in that profile and retry the
@@ -44,7 +44,7 @@ another profile. A missing selector is rejected when multiple browsers are onlin
 but automatically selects the only connected browser when just one is online.
 
 The session remains bound to its selected instance. Opening or switching Chrome
-profiles does not move an existing session. Stop it with `bsk session stop <id>`
+profiles does not move an existing session. Stop it with `ph session stop <id>`
 when the task ends. Reinstalling the extension or resetting its storage can change
 the instance ID; verify the mapping again instead of substituting another browser.
 Copying a whole profile can also copy its extension storage, so instance IDs are

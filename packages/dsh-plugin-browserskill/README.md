@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@wxg-prc-cpg/browser-skill-dsh-plugin)](https://www.npmjs.com/package/@wxg-prc-cpg/browser-skill-dsh-plugin)
 
-Use [BrowserSkill](https://github.com/Tencent/BrowserSkill) in
+Use [BrowserSkill](https://github.com/imlikun/Pagehand) in
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) to browse
 websites, fill forms, and capture screenshots through native `browser_*` tools.
 Browser tasks run in Agent Windows, with a live view in the dsh Web UI.
@@ -13,9 +13,9 @@ Before installing the plugin:
 
 - Install [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) and
   [pnpm](https://pnpm.io/installation), which dsh uses to manage plugins.
-- Install the `bsk` CLI and connect the BrowserSkill extension in Chrome or Edge.
-  Follow the [BrowserSkill setup guide](https://github.com/Tencent/BrowserSkill#quick-start).
-- Make sure `bsk` is on the `PATH` used to start dsh, or set `bskPath` in the plugin configuration.
+- Install the `ph` CLI and connect the BrowserSkill extension in Chrome or Edge.
+  Follow the [BrowserSkill setup guide](https://github.com/imlikun/Pagehand#quick-start).
+- Make sure `ph` is on the `PATH` used to start dsh, or set `phPath` in the plugin configuration.
 
 Install the plugin into the `web` profile, then start it:
 
@@ -25,7 +25,7 @@ dsh --profile web
 ```
 
 Replace `web` with your profile name if you use a different profile. The plugin
-includes the complete `browser-skill` package; no separate `bsk install-skill` step is needed.
+includes the complete `browser-skill` package; no separate `ph install-skill` step is needed.
 Its compact entry point loads first; references ship with the plugin and are read only
 when needed. Relative paths resolve from the packaged skill directory, not your project.
 
@@ -52,7 +52,7 @@ dsh plugin --profile web update @wxg-prc-cpg/browser-skill-dsh-plugin --latest
 ```
 
 Restart that dsh profile after upgrading. This command updates the plugin; update
-the `bsk` CLI and browser extension separately when a release requires it.
+the `ph` CLI and browser extension separately when a release requires it.
 
 ## Tools
 
@@ -82,7 +82,7 @@ One agent conversation can drive several browser sessions at once:
   current session (the one most recently started or used); when given, that session becomes current.
 - Every tool result echoes the session it actually acted on, so the model never has to guess.
 - The number of concurrent sessions started through the plugin is capped (`maxSessions`, default 5).
-- Unloading the plugin stops every session it started and kills in-flight bsk processes.
+- Unloading the plugin stops every session it started and kills in-flight ph processes.
 
 Starts are journaled before creating a window. Lost replies and failed cleanup remain
 recoverable on reload; `browser_session action=list` reports `pendingCleanup`, and stop
@@ -97,7 +97,7 @@ stops, pass `session` or the owned `requestId` explicitly (not both). List expos
 IDs; stop results include `requestId` and `alreadyClosed`. Completed receipts survive reload
 until acknowledged and do not occupy browser capacity.
 
-**Ownership boundary**: the bsk daemon may be shared with other agents, terminals, or dsh
+**Ownership boundary**: the ph daemon may be shared with other agents, terminals, or dsh
 instances. The plugin therefore only ever sees and operates on sessions it created itself —
 an explicit `session` argument naming a foreign or unknown id is rejected, the `list` action on
 `browser_session` shows plugin-created sessions only (no daemon-wide view), and stop/unload cleanup
@@ -118,7 +118,7 @@ top-level YAML list. This overrides the plugin registered by the installed bundl
 ```yaml
 - id: browserskill
   config:
-    bskPath: bsk
+    phPath: bsk
     defaultTimeoutMs: 120000
     maxSessions: 5
     observationEnabled: true
@@ -127,7 +127,7 @@ top-level YAML list. This overrides the plugin registered by the installed bundl
     lazyTools: true
 ```
 
-Change `bskPath` to the full path of your CLI binary if it is not on dsh's `PATH`.
+Change `phPath` to the full path of your CLI binary if it is not on dsh's `PATH`.
 A patch replaces the entry's entire `config` object, so keep all overrides you need
 together in that object.
 
@@ -140,7 +140,7 @@ All fields are optional; omitted fields use the defaults below:
 
 | Option | Default | Purpose |
 | --- | --- | --- |
-| `bskPath` | `bsk` | Path to the CLI binary. |
+| `phPath` | `ph` | Path to the CLI binary. |
 | `sessionStateDirectory` | Scoped under `$BSK_HOME/dsh-starts` (or `~/.bsk/dsh-starts`) | Durable recovery records; optionally isolate by host/profile. |
 | `defaultTimeoutMs` | `120000` | Default command execution timeout in milliseconds; output collection after exit has a separate 2-second limit. |
 | `maxSessions` | `5` | Maximum concurrent sessions started by this plugin. |
@@ -198,18 +198,18 @@ pnpm --filter @wxg-prc-cpg/browser-skill-dsh-plugin test     # unit tests mock b
 pnpm --filter @wxg-prc-cpg/browser-skill-dsh-plugin build    # tsdown -> lib/
 ```
 
-See the [development notes](https://github.com/Tencent/BrowserSkill/blob/main/packages/dsh-plugin-browserskill/docs/development.md)
+See the [development notes](https://github.com/imlikun/Pagehand/blob/main/packages/dsh-plugin-browserskill/docs/development.md)
 for skill registration, tool results, and observation APIs in the current source.
 
 ## Publishing
 
-The [Release dsh plugin workflow](https://github.com/Tencent/BrowserSkill/blob/main/.github/workflows/release-dsh-plugin.yml)
+The [Release dsh plugin workflow](https://github.com/imlikun/Pagehand/blob/main/.github/workflows/release-dsh-plugin.yml)
 publishes the package and this README to npm. Pushing a `dsh-plugin-vX.Y.Z` tag
 triggers it; ordinary commits to `main` do not.
 
 1. Commit this README and any other changes intended for the release.
 2. From the repository root, run the
-   [release script](https://github.com/Tencent/BrowserSkill/blob/main/scripts/release.mjs)
+   [release script](https://github.com/imlikun/Pagehand/blob/main/scripts/release.mjs)
    with a new stable version, replacing `<version>` below. The script updates the
    CLI, extension, and DSH plugin versions, commits the version changes, and creates
    their release tags:

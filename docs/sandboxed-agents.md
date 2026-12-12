@@ -2,7 +2,7 @@
 
 Some agent environments end a command by terminating its child processes,
 including detached daemons. Linux WorkBuddy users reported this with its
-bubblewrap-based Bash sandbox in [issue #214](https://github.com/Tencent/BrowserSkill/issues/214).
+bubblewrap-based Bash sandbox in [issue #214](https://github.com/imlikun/Pagehand/issues/214).
 In such an environment, keep the daemon in a persistent host execution context
 and run browser commands inside the sandbox over shared local IPC.
 The same setup applies to Windows agents whose shell tasks terminate child processes.
@@ -22,7 +22,7 @@ nested hierarchy. The command returns success after verifying local IPC; its
 captured stdout and stderr can reach EOF independently of the daemon lifetime.
 
 A host that prohibits breakaway cannot launch an independent background daemon
-through this path. `bsk daemon start` and implicit startup return a bounded
+through this path. `ph daemon start` and implicit startup return a bounded
 error with setup instructions instead of retrying as a host-owned background
 process. An already reachable daemon is still reused, even from a restrictive
 Job. Use the persistent host setup below when breakaway is unavailable.
@@ -41,7 +41,7 @@ stdout is a terminal or a pipe.
 The startup deadline limits how long the initiating command waits. It does not
 cancel a running daemon: another caller may already be using that service, or
 it may finish publishing immediately after the deadline. Initialization errors
-exit in the daemon itself; use `bsk daemon stop` for an explicit shutdown.
+exit in the daemon itself; use `ph daemon stop` for an explicit shutdown.
 
 ## 1. Reuse or choose the daemon directory
 
@@ -49,7 +49,7 @@ For an existing daemon, reuse its `BSK_HOME` and OS user, or its default directo
 if the variable was unset. Do not choose a new directory to work around a failed
 status check or an occupied lock. For a new setup, choose a dedicated, persistent
 directory owned by the user running the daemon.
-Replace `/absolute/shared/bsk` below with its actual absolute path. It does not
+Replace `/absolute/shared/ph` below with its actual absolute path. It does not
 have to be under the user's home directory.
 
 The host and sandbox must see the same underlying directory at the path used
@@ -60,7 +60,7 @@ retain the directory's private permissions rather than making it world-writable.
 This is a local IPC arrangement, not a connection to a separate remote machine.
 
 `BSK_HOME` overrides the default daemon directory. Without a non-empty override,
-bsk keeps using the platform's normal home-directory lookup. On Unix, an unset
+ph keeps using the platform's normal home-directory lookup. On Unix, an unset
 or empty `HOME` may fall back to the current UID's account record; it does not
 necessarily select the directory that the agent's user expects. Configure
 `BSK_HOME` explicitly on both sides instead of guessing a username or changing
@@ -72,15 +72,15 @@ From the agent's command environment, disable implicit startup and check the
 existing directory before launching anything:
 
 ```bash
-BSK_HOME=/absolute/shared/bsk BSK_AUTO_START=0 bsk status --json
+BSK_HOME=/absolute/shared/ph BSK_AUTO_START=0 ph status --json
 ```
 
-For PowerShell, replace `C:\path\to\shared\bsk` with that same actual directory:
+For PowerShell, replace `C:\path\to\shared\ph` with that same actual directory:
 
 ```powershell
-$env:BSK_HOME = 'C:\path\to\shared\bsk'
+$env:BSK_HOME = 'C:\path\to\shared\ph'
 $env:BSK_AUTO_START = '0'
-bsk status --json
+ph status --json
 ```
 
 - **Status succeeds:** reuse this daemon. An empty `browsers` list means IPC is
@@ -102,7 +102,7 @@ For WorkBuddy/CodeBuddy tools that expose `run_in_background`, these are Bash
 
 ```json
 {
-  "command": "BSK_HOME='/absolute/shared/bsk' BSK_AUTO_START=0 bsk daemon start --foreground",
+  "command": "BSK_HOME='/absolute/shared/ph' BSK_AUTO_START=0 ph daemon start --foreground",
   "run_in_background": true
 }
 ```
@@ -111,35 +111,35 @@ For PowerShell tools:
 
 ```json
 {
-  "command": "$env:BSK_HOME = 'C:\\path\\to\\shared\\bsk'; $env:BSK_AUTO_START = '0'; bsk daemon start --foreground",
+  "command": "$env:BSK_HOME = 'C:\\path\\to\\shared\\ph'; $env:BSK_AUTO_START = '0'; ph daemon start --foreground",
   "run_in_background": true
 }
 ```
 
 If using the existing default directory, omit only the `BSK_HOME` assignment.
-Use the verified executable path if `bsk` is not on PATH. PowerShell's `&` call
+Use the verified executable path if `ph` is not on PATH. PowerShell's `&` call
 operator for a quoted executable path is distinct from a Unix trailing `&`.
 
 Keep the returned task ID and leave the task running. Inspect status/output with
 `TaskOutput` or its equivalent without waiting for daemon completion. Do not use
 `nohup`, `setsid`, `Start-Process`, trailing `&`, or a long sleep as a substitute
 for a managed task. The tool's background flag keeps a task available to later
-calls; `--foreground` keeps bsk attached to that task. Neither alone establishes
+calls; `--foreground` keeps ph attached to that task. Neither alone establishes
 that the host will keep it alive.
 
 Read the current tool schema: availability depends on the host version and mode.
 Do not assume an unsupported or downgraded background request succeeded. If no
 persistent task facility is available and independent startup has not failed or
-been observed to be reaped, try ordinary `bsk daemon start` once and verify it
+been observed to be reaped, try ordinary `ph daemon start` once and verify it
 from another call with `BSK_AUTO_START=0`. If the host has no working persistent
 launch path, give the user an independent-terminal command using the actual CLI
 path and the same daemon directory, for example:
 
 ```bash
-BSK_HOME=/absolute/shared/bsk bsk daemon start
+BSK_HOME=/absolute/shared/ph ph daemon start
 ```
 
-In PowerShell, set `$env:BSK_HOME` to that directory, then run `bsk daemon start`.
+In PowerShell, set `$env:BSK_HOME` to that directory, then run `ph daemon start`.
 A configured service or server must instead be restored through its owning
 supervisor with its original flags; do not replace it with the local defaults.
 
@@ -151,7 +151,7 @@ response; creating a background task or seeing its process ID is not proof that
 IPC is listening.
 
 If the host task exits or the checks never succeed, inspect its output and run
-`bsk logs` with the same `BSK_HOME`. Recheck status with `BSK_AUTO_START=0` before
+`ph logs` with the same `BSK_HOME`. Recheck status with `BSK_AUTO_START=0` before
 considering another launch: a second foreground process can fail to acquire the
 lock while another daemon is healthy. Unlike ordinary `daemon start`, foreground
 startup does not reuse a discovered daemon. Reuse it if the recheck succeeds;
@@ -168,11 +168,11 @@ modes that disable background tasks. Verify actual behavior: cancelling the
 owning task or shutting down its host can still stop the daemon.
 
 Start and stop the shared daemon in this owning environment. Browser task
-cleanup is `bsk session stop`, which leaves other sessions and the daemon alone.
+cleanup is `ph session stop`, which leaves other sessions and the daemon alone.
 Do not cancel the shared daemon's background task at the end of a browser task.
 On later use, probe again instead of relying on a remembered task ID.
 A foreground daemon never replaces itself: when a new release is available it
-logs the version and the CLI suggests `bsk update`. `bsk update` installs the
+logs the version and the CLI suggests `ph update`. `ph update` installs the
 release but leaves a foreground daemon running on the previous version, so
 restart the host task afterwards to use it.
 The daemon's existing idle-exit behavior is unchanged: with no connected
@@ -188,29 +188,29 @@ persistent environment configuration. A previous `export` may not carry over
 to the next shell tool call.
 
 ```bash
-BSK_HOME=/absolute/shared/bsk BSK_AUTO_START=0 bsk doctor
-BSK_HOME=/absolute/shared/bsk BSK_AUTO_START=0 bsk session start
+BSK_HOME=/absolute/shared/ph BSK_AUTO_START=0 ph doctor
+BSK_HOME=/absolute/shared/ph BSK_AUTO_START=0 ph session start
 ```
 
 In PowerShell, set the same directory and disable implicit startup in every
 shell invocation, or configure both variables persistently in the agent host:
 
 ```powershell
-$env:BSK_HOME = 'C:\path\to\shared\bsk'
+$env:BSK_HOME = 'C:\path\to\shared\ph'
 $env:BSK_AUTO_START = '0'
-bsk doctor
-bsk session start
+ph doctor
+ph session start
 ```
 
 Retain the session ID. In a separate shell invocation, replace `SESSION_ID`:
 
 ```bash
-BSK_HOME=/absolute/shared/bsk BSK_AUTO_START=0 bsk navigate https://example.com --session SESSION_ID
-BSK_HOME=/absolute/shared/bsk BSK_AUTO_START=0 bsk snapshot --session SESSION_ID
-BSK_HOME=/absolute/shared/bsk BSK_AUTO_START=0 bsk session stop SESSION_ID
+BSK_HOME=/absolute/shared/ph BSK_AUTO_START=0 ph navigate https://example.com --session SESSION_ID
+BSK_HOME=/absolute/shared/ph BSK_AUTO_START=0 ph snapshot --session SESSION_ID
+BSK_HOME=/absolute/shared/ph BSK_AUTO_START=0 ph session stop SESSION_ID
 ```
 
-In PowerShell, repeat the two environment assignments before the same `bsk`
+In PowerShell, repeat the two environment assignments before the same `ph`
 commands; do not use the Unix `NAME=value command` syntax.
 
 `BSK_AUTO_START=0` disables **implicit** startup by browser commands and doctor.
@@ -218,7 +218,7 @@ It still connects to a working daemon. When discovery is missing or no endpoint
 is listening, it reports the problem and asks for host-side startup. It does not
 spawn a replacement or remove runtime files. Only the value `0` opts out;
 leaving the variable unset or setting it to `1` retains normal automatic startup.
-Explicit `bsk daemon start`, `stop`, `restart`, and update operations retain their
+Explicit `ph daemon start`, `stop`, `restart`, and update operations retain their
 existing management behavior; the variable is not a prohibition on those commands.
 Doctor retains its existing directory preparation and skill checks.
 

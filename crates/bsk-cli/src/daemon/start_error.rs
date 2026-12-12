@@ -20,7 +20,7 @@ impl DaemonStartFailure {
                 "Restore the daemon in its owning environment with its original configuration. \
                  For a new local daemon, run `ph daemon start --foreground` in a task that \
                  outlives this command, using the same BSK_HOME and OS user as the clients. \
-                 Keep that task running; verify `bsk status --json` with BSK_AUTO_START=0 \
+                 Keep that task running; verify `ph status --json` with BSK_AUTO_START=0 \
                  in a separate invocation."
             }
             #[cfg(any(windows, test))]
@@ -28,7 +28,7 @@ impl DaemonStartFailure {
                 "Do not retry detached startup in this host. Run `ph daemon start --foreground` \
                  in a persistent host task that outlives client commands, or run `ph daemon start` \
                  from an independent terminal. Use the same BSK_HOME and OS user as the clients. \
-                 Then set BSK_AUTO_START=0 for client commands and verify `bsk status --json` \
+                 Then set BSK_AUTO_START=0 for client commands and verify `ph status --json` \
                  in a separate invocation."
             }
         }

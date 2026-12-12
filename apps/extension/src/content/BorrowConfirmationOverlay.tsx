@@ -128,7 +128,7 @@ function BorrowRequestItem({ request, isModal }: { request: BorrowRequestData; i
         className={`flex w-[400px] flex-col gap-4 rounded-2xl bg-white px-7 pb-6 pt-7 shadow-[0_25px_50px_rgba(124,45,18,0.1)] ${cardClass}`}
       >
         <div className="flex items-center gap-2.5">
-          <img src={logoUrl} alt="browser-skill" className="size-6 rounded" />
+          <img src={logoUrl} alt="Pagehand" className="size-6 rounded" />
           <span className="text-base font-semibold text-[#111]">
             {t("borrowConfirmation.title")}
           </span>
@@ -181,7 +181,7 @@ function BorrowToastHeader({ onDeny }: { onDeny: () => void }) {
   const { t } = useTranslation("extension");
   return (
     <div className="mb-2 flex items-center gap-2">
-      <img src={logoUrl} alt="browser-skill" className="size-[18px] rounded" />
+      <img src={logoUrl} alt="Pagehand" className="size-[18px] rounded" />
       <span className="flex-1 text-sm font-semibold text-[#111]">
         {t("borrowConfirmation.titleInactive")}
       </span>

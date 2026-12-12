@@ -1,11 +1,11 @@
-# bsk
+# ph
 
-Command-line interface and background daemon for [BrowserSkill](https://github.com/Tencent/BrowserSkill).
+Command-line interface and background daemon for [BrowserSkill](https://github.com/imlikun/Pagehand).
 
 Install:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Tencent/BrowserSkill/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/imlikun/Pagehand/main/install.sh | sh
 export PATH="${BSK_INSTALL_DIR:-$HOME/.local/bin}:$PATH"
 ```
 
@@ -14,10 +14,10 @@ Documentation: [../../README.md](../../README.md) · [../../docs/architecture.md
 ## Screenshots
 
 ```sh
-bsk screenshot --session <id> --out viewport.png
-bsk screenshot --session <id> --ref @e3 --out element.png
-bsk screenshot --session <id> --full-page --out page.png
-bsk screenshot --session <id> --full-page --timeout 5m --out page.png
+ph screenshot --session <id> --out viewport.png
+ph screenshot --session <id> --ref @e3 --out element.png
+ph screenshot --session <id> --full-page --out page.png
+ph screenshot --session <id> --full-page --timeout 5m --out page.png
 ```
 
 `--full-page` scrolls an ordinary HTTP(S) page from top to bottom, including content
@@ -36,7 +36,7 @@ Omitting `--out` saves in the system temporary directory. `--json` returns the s
 The extension's popup result and browser download folder are not involved.
 
 Full-page mode needs a matching CLI and extension build. After updating the CLI,
-restart an existing daemon with `bsk daemon restart`. It does not automate Chrome
+restart an existing daemon with `ph daemon restart`. It does not automate Chrome
 internal pages, the Web Store, nested scrolling panels or virtualized lists. It follows
 the page's document scroll; endlessly growing pages can reach the chosen timeout.
 See [long screenshot behavior and implementation](../../docs/long-screenshot.md).

@@ -116,7 +116,7 @@ fn recover(pending: Pending, err: &anyhow::Error) -> Finished {
     } = pending;
     let restored = installed.restore();
     if let Err(restore) = &restored {
-        error!(error = %format_args!("{restore:#}"), "could not restore the previous bsk executable");
+        error!(error = %format_args!("{restore:#}"), "could not restore the previous ph executable");
     }
     let lock = match reclaim_lock() {
         Ok(lock) => lock,
@@ -240,7 +240,7 @@ fn judge(pid: u32, version: &str, port: u16, expected: &Expected<'_>) -> Result<
         return Ok(());
     }
     Err(format!(
-        "pid {pid}, bsk {version} on port {port}, expected bsk {}{}",
+        "pid {pid}, ph {version} on port {port}, expected ph {}{}",
         expected.version,
         expected
             .port
@@ -319,7 +319,7 @@ mod judge_tests {
         let other = judge(7, "0.3.1", 52720, &expected).unwrap_err();
         assert_eq!(
             other,
-            "pid 7, bsk 0.3.1 on port 52720, expected bsk 999.0.0 on port 52719"
+            "pid 7, ph 0.3.1 on port 52720, expected ph 999.0.0 on port 52719"
         );
         assert!(
             judge(7, "0.3.1", 52719, &expected).is_err(),
@@ -384,7 +384,7 @@ mod tests {
 
                 let error = wait_until_serving(&mut child, pid, Duration::from_secs(10), || {
                     Found::Other(
-                        "pid 9, bsk 0.3.1 on port 52720, expected bsk 999.0.0 on port 52719".into(),
+                        "pid 9, ph 0.3.1 on port 52720, expected ph 999.0.0 on port 52719".into(),
                     )
                 })
                 .unwrap_err();
@@ -392,7 +392,7 @@ mod tests {
                 let error = format!("{error:#}");
                 assert!(error.contains("exited with"), "{error}");
                 assert!(
-                    error.contains("a different daemon answered: pid 9, bsk 0.3.1 on port 52720"),
+                    error.contains("a different daemon answered: pid 9, ph 0.3.1 on port 52720"),
                     "{error}"
                 );
             },

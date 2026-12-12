@@ -12,17 +12,17 @@ it does not discover a source repository or repair code.
    Start **before** navigation or reproduction; earlier traffic is not recovered:
 
    ```sh
-   bsk debug capabilities --session <id>
-   bsk debug start --session <id> --name "<issue>"
-   bsk navigate <url> --session <id>
+   ph debug capabilities --session <id>
+   ph debug start --session <id> --name "<issue>"
+   ph navigate <url> --session <id>
    ```
 
    If the page is already open, start capture before the next reproduction; reload
    only if that is part of the intended investigation. One tab can be captured per
    task. Startup has a 10-second total deadline; cancellation stops collection.
 2. Reproduce once with fresh observed controls, or let the user reproduce manually
-   in that tab. Read `bsk debug operations --session <id>`, then
-   `bsk debug operation <operation-id> --session <id>` for an operation's requests,
+   in that tab. Read `ph debug operations --session <id>`, then
+   `ph debug operation <operation-id> --session <id>` for an operation's requests,
    console, page changes and field-value chain. Manual capture covers the main frame.
 3. Inspect returned evidence IDs with the commands below. Separate observations
    from hypotheses and state what is missing. Do not infer business success from
@@ -31,8 +31,8 @@ it does not discover a source repository or repair code.
 4. Stop and save before normal session cleanup:
 
    ```sh
-   bsk debug stop --session <id>
-   bsk debug export --session <id> --output <new-file.json>
+   ph debug stop --session <id>
+   ph debug export --session <id> --output <new-file.json>
    ```
 
    Export uses a new filename and includes all retained evidence, not lost data.
@@ -49,12 +49,12 @@ matching capture is selected. Use returned IDs, not guessed ones.
 
 | Need | Command |
 | --- | --- |
-| Capture list/state | `bsk debug status` |
-| Requests, including outside operation windows | `bsk debug requests --kind business --url /api/` |
-| Response or submitted body | `bsk debug request <request-id> --part response` or `--part request` |
-| Headers or timing | `bsk debug request <request-id> --part headers` or `--part timing` |
-| Exact JSON field | `bsk debug request <request-id> --part response --pointer /path/to/field` |
-| All retained console entries / page-load context | `bsk debug console` / `bsk debug pages` |
+| Capture list/state | `ph debug status` |
+| Requests, including outside operation windows | `ph debug requests --kind business --url /api/` |
+| Response or submitted body | `ph debug request <request-id> --part response` or `--part request` |
+| Headers or timing | `ph debug request <request-id> --part headers` or `--part timing` |
+| Exact JSON field | `ph debug request <request-id> --part response --pointer /path/to/field` |
+| All retained console entries / page-load context | `ph debug console` / `ph debug pages` |
 
 Lists omit body text. Body states `pending`, `unavailable`, `omitted`, `truncated`
 and `evicted` describe missing evidence, not empty responses. JSON pointers need a
@@ -83,20 +83,20 @@ Restart recovery uses the last checkpoint and marks interruption; recent data ma
 be missing.
 
 Keep browser commands serial per task. A `session_busy` command was not dispatched.
-Read `bsk debug activity --session <id>` or wait without resending:
-`bsk debug wait --session <id> --command-id <returned-id> --wait-ms 10000`.
+Read `ph debug activity --session <id>` or wait without resending:
+`ph debug wait --session <id> --command-id <returned-id> --wait-ms 10000`.
 Omit the command ID to wait for idle; `--wait-ms` is 0..60000. Completion means no
 longer running, not success: inspect the original result. Cancelling a waiter does
 not cancel the original command.
 
 ## Performance and request analysis
 
-- `bsk debug performance --session <id>`: main-frame navigation, FCP/LCP/CLS and
+- `ph debug performance --session <id>`: main-frame navigation, FCP/LCP/CLS and
   long tasks. Check metric states/reasons and visibility; hidden, late, interrupted
   or unsupported samples are not final Core Web Vitals. INP/CPU profiles are absent.
-- `bsk debug aggregate --session <id> --url /api/ --slow-ms 1000`: groups method and
+- `ph debug aggregate --session <id> --url /api/ --slow-ms 1000`: groups method and
   origin/path with timing samples, P95, errors, slow counts and source request IDs.
-- `bsk debug duplicates --session <id> --window-ms 1000`: suspected equal
+- `ph debug duplicates --session <id> --window-ms 1000`: suspected equal
   method/URL/body/frame/document bursts; legitimate retries and polling can match.
 
 Both request analyses default to business traffic and exclude rules/replays;
@@ -110,7 +110,7 @@ Observing a problem does not itself authorize extra submissions or changed traff
 Use controls only within the user's requested experiment, on an active capture.
 Inspect the actual request first; use task-local rules instead of page monkey patches.
 
-`bsk debug rule_add --session <id> --rule-file <path>` accepts a rule such as:
+`ph debug rule_add --session <id> --rule-file <path>` accepts a rule such as:
 
 ```json
 {"match":{"url":"http://localhost:3000/api/profile","method":"POST"},"effect":{"type":"modify","json":{"rename":{"displayName":"name"}}},"times":1}
@@ -131,7 +131,7 @@ Active rules also apply to matching replays.
 Keep modified/mocked/blocked evidence distinct; mock success does not prove a fix.
 
 Replay sends a **new request** and may change server data:
-`bsk debug replay <request-id> --session <id> --replay-file <path>`.
+`ph debug replay <request-id> --session <id> --replay-file <path>`.
 The file contains `{"key":"unique-attempt","body":"{\"name\":\"Bob\"}"}`;
 optional URL/method/headers/body override the source. Same-origin only, using current
 page cookies; redirects and binary/multipart replay are unsupported.

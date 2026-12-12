@@ -125,7 +125,7 @@ describe("armAgentScopedBskSkill", () => {
     presetScope.ctx.skills.register({
       name: "browser-skill",
       description: "Legacy BrowserSkill CLI instructions",
-      content: "Use bsk shell commands.",
+      content: "Use ph shell commands.",
       source: "user-agents",
     });
 
@@ -139,7 +139,7 @@ describe("armAgentScopedBskSkill", () => {
     const pluginCtx = skillFiber.ctx.extend({ agents });
 
     const before = await skillFiber.ctx.skills.get("browser-skill", { scope: agentKey });
-    expect(before?.content).toBe("Use bsk shell commands.");
+    expect(before?.content).toBe("Use ph shell commands.");
     expect(before?.source).toBe("user-agents");
 
     const disarm = armAgentScopedBskSkill(pluginCtx);

@@ -1,5 +1,5 @@
 #!/bin/sh
-# install.sh — install the bsk CLI on macOS and Linux from GitHub Releases.
+# install.sh — install the ph CLI on macOS and Linux from GitHub Releases.
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/imlikun/Pagehand/main/install.sh | sh
@@ -128,7 +128,7 @@ main() {
   detect_platform
 
   # Resolve the version + manifest once. The manifest also carries the
-  # per-asset sha256 we use to verify the download (mirrors `bsk update`,
+  # per-asset sha256 we use to verify the download (mirrors `ph update`,
   # which refuses to auto-update a release without a checksum).
   manifest_json=""
   if [ -n "${BSK_VERSION:-}" ]; then
@@ -147,7 +147,7 @@ main() {
     log "latest version is ${version}"
   fi
 
-  archive="bsk-v${version}-${triple}.tar.gz"
+  archive="ph-v${version}-${triple}.tar.gz"
   download_url="${GITHUB}/releases/download/${tag}/${archive}"
 
   # Best-effort checksum: a missing manifest/checksum only skips
@@ -186,15 +186,15 @@ main() {
   tar -xzf "${tmp_dir}/${archive}" -C "$tmp_dir"
 
   mkdir -p "$INSTALL_DIR"
-  install -m 0755 "${tmp_dir}/bsk" "${INSTALL_DIR}/bsk"
+  install -m 0755 "${tmp_dir}/ph" "${INSTALL_DIR}/ph"
 
-  log "installed bsk to ${INSTALL_DIR}/bsk"
+  log "installed ph to ${INSTALL_DIR}/ph"
   ensure_path
 
-  if command -v bsk >/dev/null 2>&1; then
-  "${INSTALL_DIR}/bsk" --version
+  if command -v ph >/dev/null 2>&1; then
+  "${INSTALL_DIR}/ph" --version
   else
-    log "verify install: ${INSTALL_DIR}/bsk --version"
+    log "verify install: ${INSTALL_DIR}/ph --version"
   fi
 
   log "done"

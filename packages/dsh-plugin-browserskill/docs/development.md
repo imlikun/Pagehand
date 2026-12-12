@@ -6,7 +6,7 @@ not include later changes.
 
 ## Tool execution
 
-The plugin runs the `bsk` CLI and parses its JSON output. The daemon and browser
+The plugin runs the `ph` CLI and parses its JSON output. The daemon and browser
 extension perform the browser operations. The published package name is also the
 Cordis plugin id, client bundle registration id, and `cordis.patch.yml` plugin name.
 Keep these identifiers aligned so dsh can load both halves of the plugin.
@@ -107,7 +107,7 @@ events continue to fold without repeated registration attempts or warnings.
 
 ## Tool results and cancellation
 
-- **Cancellation**: aborting a tool call (`exec.signal`) kills the underlying bsk child process,
+- **Cancellation**: aborting a tool call (`exec.signal`) kills the underlying ph child process,
   matching BrowserSkill's cooperative tool-cancellation model.
 - **UI cards**: calls render as terminal cards (command line as title, output as the completed
   card). Screenshots additionally attach the image itself when the host mounts an attachment store
@@ -143,7 +143,7 @@ events continue to fold without repeated registration attempts or warnings.
   host baseline. The version-scoped `packageExtensions` entry in `pnpm-workspace.yaml`
   supplies the runtime dependencies that the published primitives package lists only as
   development dependencies; remove this correction when the upstream manifest is fixed.
-- **Errors**: non-zero bsk exits surface the CLI's JSON error envelope (`code`, `message`, `hint`)
+- **Errors**: non-zero ph exits surface the CLI's JSON error envelope (`code`, `message`, `hint`)
   so the model gets the daemon's actionable guidance.
-- **Long-running work** (e.g. `bsk record`) is not backgrounded via `ctx.jobs` yet — tracked as a
+- **Long-running work** (e.g. `ph record`) is not backgrounded via `ctx.jobs` yet — tracked as a
   follow-up.

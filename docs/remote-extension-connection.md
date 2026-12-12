@@ -2,7 +2,7 @@
 
 An Agent can run on a server while the BrowserSkill extension controls a browser on the user's computer. The extension initiates an outbound connection; the user's computer needs no inbound port. Tasks continue to use separate Agent Windows, including the existing borrow-and-return flow for user tabs.
 
-`bsk` includes device pairing, connection authentication, credential renewal and revocation. No account system or authentication gateway is required. Alternatively, the extension can pair with a third-party gateway implementing the protocol below.
+`ph` includes device pairing, connection authentication, credential renewal and revocation. No account system or authentication gateway is required. Alternatively, the extension can pair with a third-party gateway implementing the protocol below.
 
 If a server is already configured or you have a pairing link, go to
 [Pair and verify](#pair-and-verify). The browser computer needs only the extension;
@@ -13,8 +13,8 @@ the Agent, CLI and daemon belong on the server.
 The existing local workflow remains the default:
 
 ```sh
-bsk daemon start
-# Equivalent: bsk daemon start --mode local
+ph daemon start
+# Equivalent: ph daemon start --mode local
 ```
 
 It listens on loopback. Existing CLI commands and extension port settings continue to work. Select **Local connection** in the extension to leave a remote connection; this ends its current tasks.
@@ -30,14 +30,14 @@ prerequisite is missing, tell the user what is needed before attempting deployme
 With a certificate and private key for `browser.example.com`:
 
 ```sh
-bsk daemon start --mode server \
+ph daemon start --mode server \
   --listen 0.0.0.0 --port 52800 \
   --public-url wss://browser.example.com:52800/extension \
-  --tls-cert /etc/bsk/fullchain.pem \
-  --tls-key /etc/bsk/privkey.pem
+  --tls-cert /etc/ph/fullchain.pem \
+  --tls-key /etc/ph/privkey.pem
 ```
 
-Use a certificate trusted by the user's browser. The certificate's hostname must match the public URL. `bsk` does not issue certificates or modify browser trust settings. Server mode stays in the foreground and does not exit when idle; a process supervisor can manage it. Certificate changes require a restart with the same flags. Session idle limits still apply. The server does not automatically update or restart itself.
+Use a certificate trusted by the user's browser. The certificate's hostname must match the public URL. `ph` does not issue certificates or modify browser trust settings. Server mode stays in the foreground and does not exit when idle; a process supervisor can manage it. Certificate changes require a restart with the same flags. Session idle limits still apply. The server does not automatically update or restart itself.
 
 Set `BSK_AUTO_START=0` in the Agent environment so a stopped managed server is reported as unavailable. Keep `BSK_HOME` consistent between the daemon and its CLI clients. Persist this private directory across service restarts and container replacements: it contains device grants and local IPC metadata. Do not share it between independent running servers or untrusted OS users.
 
@@ -48,9 +48,9 @@ another device's identity through its handshake.
 Manage grants from the server's local CLI:
 
 ```sh
-bsk daemon devices
-bsk daemon revoke DEVICE_ID
-bsk daemon revoke --all
+ph daemon devices
+ph daemon revoke DEVICE_ID
+ph daemon revoke --all
 ```
 
 `devices` includes device and browser IDs, label and expiration, never credentials. `revoke --all` also invalidates unused pairing links. Revocation closes existing connections as well as rejecting new ones. Active and idle connections check persisted grants on a one-second polling interval; message handling only checks in-memory cancellation state. Disk checks run outside the asynchronous executor and read atomically published snapshots without acquiring the writer lock. A failed grant read closes the connection. Authorization writes wait at most 500 ms for the writer lock; contention returns a retryable HTTP 503 instead of invalidating a valid connection. Revocation normally takes effect on the next check, subject to scheduling and storage latency; actions already performed on a page cannot be undone.
@@ -76,7 +76,7 @@ The extension checks for renewal on startup and periodically while a remote conn
 A conventional TLS reverse proxy can terminate HTTPS/WSS without implementing authentication:
 
 ```sh
-bsk daemon start --mode server --listen 127.0.0.1 --port 52800 \
+ph daemon start --mode server --listen 127.0.0.1 --port 52800 \
   --public-url wss://browser.example.com/extension
 ```
 
@@ -93,7 +93,7 @@ Without native TLS, the listener must be on loopback. Plain `ws://` public URLs 
    `BSK_HOME` for this and all subsequent CLI commands:
 
    ```sh
-   BSK_AUTO_START=0 bsk daemon pair
+   BSK_AUTO_START=0 ph daemon pair
    ```
 
 2. **Browser user:** [install the extension](../AGENT_INSTALL.md#4-connect-the-browser-extension)
@@ -106,7 +106,7 @@ Without native TLS, the listener must be on loopback. Plain `ws://` public URLs 
 3. **Agent on the server:** confirm the intended browser appears in:
 
    ```sh
-   BSK_AUTO_START=0 bsk status --json
+   BSK_AUTO_START=0 ph status --json
    ```
 
    A generated link or a saved pairing alone is not proof of an active connection.
@@ -116,16 +116,16 @@ Without native TLS, the listener must be on loopback. Plain `ws://` public URLs 
    `status` as `<browser-id>` and retain the returned `session_id`:
 
    ```sh
-   BSK_AUTO_START=0 bsk session start --browser <browser-id> --no-focus --json
+   BSK_AUTO_START=0 ph session start --browser <browser-id> --no-focus --json
    ```
 
    Replace `<id>` below with that session ID. Read a page and stop the test session
    on success or failure; report any cleanup error:
 
    ```sh
-   BSK_AUTO_START=0 bsk navigate https://example.com --session <id>
-   BSK_AUTO_START=0 bsk observe --session <id>
-   BSK_AUTO_START=0 bsk session stop <id>
+   BSK_AUTO_START=0 ph navigate https://example.com --session <id>
+   BSK_AUTO_START=0 ph observe --session <id>
+   BSK_AUTO_START=0 ph session stop <id>
    ```
 
    With DSH, perform the same start, navigate, observe and stop lifecycle through
@@ -146,7 +146,7 @@ configuration; do not assume that every failure means the link has expired.
 
 ## Third-party gateway protocol
 
-The extension uses the same protocol whether it connects to `bsk` or a compatible gateway. It does not call provider-specific login APIs. The gateway may use any account or management system to issue its pairing links, but must implement this browser-facing contract:
+The extension uses the same protocol whether it connects to `ph` or a compatible gateway. It does not call provider-specific login APIs. The gateway may use any account or management system to issue its pairing links, but must implement this browser-facing contract:
 
 1. A pairing link is `wss://HOST/PATH#PAIRING_SECRET`. Its fragment contains 32–256 base64url characters and is removed before any network request.
 2. The extension POSTs to `https://HOST/PATH/authorize` with `Authorization: Bearer PAIRING_SECRET` and JSON `{ "action": "pair", "next_token": "…", "label": "…" }`. `next_token` is a new random 256-bit, unpadded base64url credential (43 characters). Consume the pairing secret once and bind the replacement to one device. Pairing secrets cannot open a WebSocket.
@@ -185,7 +185,7 @@ Return and stop reject new UI work and invalidate pending requests. They do not 
 
 For capability probing, send `ui.task_preview` on the remote extension socket with a valid string ID and a known session ID. Either a result or one of the UI errors above confirms support. Extensions without the channel pass this request to the native dispatcher, which returns `unknown_method`; disable UI polling on that response. Unsupported `ui.*` methods use the same native fallback. A socket connected to a local daemon does not install this channel.
 
-A gateway can bridge this protocol to a local `bsk` daemon on its server, keeping that daemon's loopback/IPC boundary private. A gateway that terminates device authentication owns that authentication lifecycle and routing isolation. Merely forwarding its credentials to the built-in server will not authorize them: the built-in server accepts its own issued grants.
+A gateway can bridge this protocol to a local `ph` daemon on its server, keeping that daemon's loopback/IPC boundary private. A gateway that terminates device authentication owns that authentication lifecycle and routing isolation. Merely forwarding its credentials to the built-in server will not authorize them: the built-in server accepts its own issued grants.
 
 ## Browser permissions and task lifetime
 
@@ -210,9 +210,9 @@ Build the CLI and extension, then run the ordinary Rust and extension suites. Th
 ```sh
 cargo test --workspace
 pnpm --filter @browser-skill/extension test
-cargo build -p bsk
+cargo build -p ph
 pnpm --filter @browser-skill/extension build
-BSK_REMOTE_CLI=/absolute/path/to/target/debug/bsk \
+BSK_REMOTE_CLI=/absolute/path/to/target/debug/ph \
 BSK_REMOTE_CHROME=/absolute/path/to/chrome-for-testing \
   pnpm --filter @browser-skill/extension test src/transport/__tests__/remote-connection.browser.test.ts
 ```

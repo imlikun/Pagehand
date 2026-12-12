@@ -1,4 +1,4 @@
-//! Exercise automatic daemon startup and reuse through the real `bsk status`
+//! Exercise automatic daemon startup and reuse through the real `ph status`
 //! command, so ensure_daemon's current_exe() points to the CLI binary.
 
 #![cfg(unix)]
@@ -51,7 +51,7 @@ fn status_auto_spawns_from_an_empty_home() {
         Err(err) => panic!("check default WS port: {err}"),
     }
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     let _cleanup = StopOnDrop(home.clone());
     assert!(!home.exists());
 
@@ -92,7 +92,7 @@ fn wait_for_pid_exit(pid: i32, timeout: Duration) -> bool {
 fn ensure_daemon_idempotent_when_already_running() {
     // Use BSK_HOME to isolate.
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
     // Start a daemon manually first.
@@ -134,7 +134,7 @@ fn ensure_daemon_idempotent_when_already_running() {
 fn disabled_auto_start_leaves_missing_and_stale_discovery_alone() {
     for stale in [false, true] {
         let temp = TempDir::new().unwrap();
-        let home = temp.path().join("bsk");
+        let home = temp.path().join("ph");
         let info_path = home.join("daemon.json");
         if stale {
             std::fs::create_dir(&home).unwrap();
@@ -159,7 +159,7 @@ fn disabled_auto_start_leaves_missing_and_stale_discovery_alone() {
             let hint = json["hint"].as_str().unwrap();
             assert!(hint.contains("--foreground"), "{hint}");
             assert!(!hint.contains("run_in_background"), "{hint}");
-            assert!(!hint.contains("try `bsk daemon start` or `bsk status`"));
+            assert!(!hint.contains("try `ph daemon start` or `ph status`"));
             let human = command(&home, &["status"])
                 .env("BSK_AUTO_START", "0")
                 .output()
@@ -206,7 +206,7 @@ fn disabled_auto_start_leaves_missing_and_stale_discovery_alone() {
 #[test]
 fn disabled_auto_start_allows_explicit_start_and_reuses_daemon_across_commands() {
     let temp = TempDir::new().unwrap();
-    let home = temp.path().join("bsk");
+    let home = temp.path().join("ph");
     let _cleanup = StopOnDrop(home.clone());
     let out = command(
         &home,

@@ -1,4 +1,4 @@
-//! `bsk observe` — semantic VOM observation with bounded perception probes.
+//! `ph observe` — semantic VOM observation with bounded perception probes.
 
 use std::path::PathBuf;
 

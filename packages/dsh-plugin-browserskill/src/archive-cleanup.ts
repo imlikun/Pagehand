@@ -1,9 +1,9 @@
 /**
- * Archive-triggered bsk session cleanup. DSH conversation archival writes
+ * Archive-triggered ph session cleanup. DSH conversation archival writes
  * the workspace registry's durable global state, which the storage domain
  * broadcasts as `domain/changed` ({domain: 'workspace', table: ''}) with
  * the new `archivedSessionIds`. The watcher diffs that set and stops every
- * bsk session owned by a freshly archived conversation — archived sessions
+ * ph session owned by a freshly archived conversation — archived sessions
  * are hidden from every surface, so their Agent Windows would otherwise
  * linger with no way back to them.
  *
@@ -57,7 +57,7 @@ export function ownerSessionIds(ctx: Context, agentId: string | undefined): stri
 }
 
 /**
- * Watch conversation archival and stop the bsk sessions it opened. Returns
+ * Watch conversation archival and stop the ph sessions it opened. Returns
  * the disposer (plugin unload). In compositions without the workspace
  * domain (headless), the event simply never fires — and a context without
  * the events mixin degrades to a no-op like the other optional seams.

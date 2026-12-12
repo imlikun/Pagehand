@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
 param(
-    [string]$BskPath = (Join-Path $PSScriptRoot "../target/debug/ph.exe"),
+    [string]$PhPath = (Join-Path $PSScriptRoot "../target/debug/ph.exe"),
     [switch]$HelpersOnly
 )
 $ErrorActionPreference = "Stop"
@@ -77,7 +77,7 @@ $pathCases = @(
     @{ Existing = ''; Expected = $dir }
     @{ Existing = 'C:\WindowsApps'; Expected = "$dir;C:\WindowsApps" }
     @{ Existing = 'C:\A;C:\B'; Expected = "$dir;C:\A;C:\B" }
-    @{ Existing = "C:\old-bsk;$dir;C:\B;$($dir.ToUpperInvariant())"; Expected = "$dir;C:\old-bsk;C:\B" }
+    @{ Existing = "C:\old-ph;$dir;C:\B;$($dir.ToUpperInvariant())"; Expected = "$dir;C:\old-ph;C:\B" }
 )
 $oldPath = $env:PATH
 try {
@@ -97,7 +97,7 @@ if ($HelpersOnly) {
     return
 }
 
-$root = Join-Path ([IO.Path]::GetTempPath()) ("bsk-install-test-" + [Guid]::NewGuid().ToString('N'))
+$root = Join-Path ([IO.Path]::GetTempPath()) ("ph-install-test-" + [Guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($root) | Out-Null
 $oldBskHome = $env:BSK_HOME
 $oldAutoUpdate = $env:BSK_AUTO_UPDATE
@@ -135,11 +135,11 @@ try {
     [IO.Directory]::CreateDirectory($env:BSK_HOME) | Out-Null
     $sourceDir = Join-Path $root "download"
     [IO.Directory]::CreateDirectory($sourceDir) | Out-Null
-    $source = Join-Path $sourceDir "bsk.exe"
-    [IO.File]::Copy((Resolve-Path -LiteralPath $BskPath).Path, $source)
+    $source = Join-Path $sourceDir "ph.exe"
+    [IO.File]::Copy((Resolve-Path -LiteralPath $PhPath).Path, $source)
     $targetDir = Join-Path $root "中文 space [x] & install"
     [IO.Directory]::CreateDirectory($targetDir) | Out-Null
-    $target = Join-Path $targetDir "bsk.exe"
+    $target = Join-Path $targetDir "ph.exe"
     $firstInstallOutput = Install-Binary $source $target 6>&1 | Out-String
     if ($firstInstallOutput -match 'daemon will restart') { throw 'fresh install reported a daemon restart' }
     Assert-Equal (Get-FileHash -LiteralPath $target).Hash (Get-FileHash -LiteralPath $source).Hash
@@ -167,7 +167,7 @@ try {
     # Installing into a new directory must also stop a daemon from the old one.
     $newTargetDir = Join-Path $root "new install"
     [IO.Directory]::CreateDirectory($newTargetDir) | Out-Null
-    $newTarget = Join-Path $newTargetDir "bsk.exe"
+    $newTarget = Join-Path $newTargetDir "ph.exe"
     $before = (Get-FileHash -LiteralPath $target).Hash
     $daemon = Start-Process -FilePath $target -ArgumentList @('daemon', 'start', '--foreground', '--port', '0') -WindowStyle Hidden -PassThru
     $deadline = [DateTime]::UtcNow.AddSeconds(15)
@@ -276,20 +276,20 @@ try {
         }
         $GitHub = 'https://example.invalid/fixture'
         $InstallDir = Join-Path $root 'installed [literal]'
-        $installed = Join-Path $InstallDir 'bsk.exe'
+        $installed = Join-Path $InstallDir 'ph.exe'
         $env:BSK_VERSION = $null
         $env:PROCESSOR_ARCHITECTURE = 'AMD64'
         $env:PROCESSOR_ARCHITEW6432 = $null
         $script:UserPath = "$targetDir;$InstallDir;$($InstallDir.ToUpperInvariant())"
         $env:PATH = "$targetDir;$InstallDir;$oldPath"
-        Assert-Equal (Get-Command bsk).Source $target
+        Assert-Equal (Get-Command ph).Source $target
         $installOutput = Main 6>&1 | Out-String
         if ($installOutput -notmatch 'current session only' -or
-            $installOutput -notmatch 'Machine PATH' -or $installOutput -notmatch 'Get-Command bsk -All') {
+            $installOutput -notmatch 'Machine PATH' -or $installOutput -notmatch 'Get-Command ph -All') {
             throw 'install did not explain PATH verification in a new terminal'
         }
         Assert-Equal $downloads.Count 1
-        Assert-Equal (Get-Command bsk).Source $installed
+        Assert-Equal (Get-Command ph).Source $installed
         Assert-Equal $script:UserPath "$InstallDir;$targetDir"
         Assert-Equal (Get-FileHash -LiteralPath $installed).Hash (Get-FileHash -LiteralPath $source).Hash
         Assert-Equal @(Get-ChildItem -LiteralPath $fixtureTemp -Force).Count 0
@@ -299,13 +299,13 @@ try {
         $downloads.Clear()
         $message = $null
         try { Main } catch { $message = $_.Exception.Message }
-        Assert-Equal $message 'version.json does not list a Windows ARM64 package for bsk 9.8.7'
+        Assert-Equal $message 'version.json does not list a Windows ARM64 package for ph 9.8.7'
         Assert-Equal $downloads.Count 0
         $env:BSK_VERSION = '9.8.7'
         $fixtureManifest = $null
         $message = $null
         try { Main } catch { $message = $_.Exception.Message }
-        Assert-Equal $message 'version.json does not list a Windows ARM64 package for bsk 9.8.7'
+        Assert-Equal $message 'version.json does not list a Windows ARM64 package for ph 9.8.7'
         Assert-Equal $downloads.Count 0
 
         # Keep pinned x64 installs compatible with older releases without manifests.
@@ -318,7 +318,7 @@ try {
         $fixtureManifest = @{ version = '9.8.7'; assets = @{ 'windows-arm64' = $asset } }
         $env:PROCESSOR_ARCHITECTURE = 'ARM64'
         Main
-        Assert-Equal $downloads[$downloads.Count - 1] "$GitHub/releases/download/cli-v9.8.7/bsk-v9.8.7-aarch64-pc-windows-msvc.zip"
+        Assert-Equal $downloads[$downloads.Count - 1] "$GitHub/releases/download/cli-v9.8.7/ph-v9.8.7-aarch64-pc-windows-msvc.zip"
 
         # A checksum failure must clean the bracketed temp path and preserve the install.
         $before = (Get-FileHash -LiteralPath $installed).Hash
@@ -354,6 +354,6 @@ finally {
     $resolvedRoot = [IO.Path]::GetFullPath($root)
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
     if (-not $resolvedRoot.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or
-        -not ([IO.Path]::GetFileName($resolvedRoot)).StartsWith('bsk-install-test-')) { throw "invalid cleanup path" }
+        -not ([IO.Path]::GetFileName($resolvedRoot)).StartsWith('ph-install-test-')) { throw "invalid cleanup path" }
     Remove-Item -LiteralPath $resolvedRoot -Recurse -Force
 }

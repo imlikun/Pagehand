@@ -1,5 +1,5 @@
-//! Spawn `bsk daemon start` (default detached mode), wait for daemon.json,
-//! then `bsk daemon stop` and verify the daemon is gone.
+//! Spawn `ph daemon start` (default detached mode), wait for daemon.json,
+//! then `ph daemon stop` and verify the daemon is gone.
 
 #![cfg(unix)]
 
@@ -19,7 +19,7 @@ fn run(home: &std::path::Path, args: &[&str]) -> std::process::Output {
         .env("RUST_LOG", "warn")
         .args(args)
         .output()
-        .expect("spawn bsk command")
+        .expect("spawn ph command")
 }
 
 fn wait_for_pid_exit(pid: i32, timeout: Duration) -> bool {
@@ -37,7 +37,7 @@ fn wait_for_pid_exit(pid: i32, timeout: Duration) -> bool {
 #[test]
 fn detached_start_and_stop_round_trip() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
     // Use port 0 so concurrent test runs (or any existing daemon on
@@ -82,7 +82,7 @@ fn detached_start_and_stop_round_trip() {
 #[test]
 fn stop_when_no_daemon_running_is_noop() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
     let out = run(&home, &["daemon", "stop"]);
     assert!(out.status.success(), "stop should succeed when no daemon");
@@ -91,7 +91,7 @@ fn stop_when_no_daemon_running_is_noop() {
 #[test]
 fn stop_refuses_live_pid_that_is_not_verified_daemon() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(home.join("run")).unwrap();
 
     let mut child = Command::new("sleep")
@@ -132,7 +132,7 @@ fn stop_refuses_live_pid_that_is_not_verified_daemon() {
 #[test]
 fn start_with_conflicting_port_refuses_existing_daemon() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
     let out = run(
@@ -170,7 +170,7 @@ fn start_with_conflicting_port_refuses_existing_daemon() {
 #[test]
 fn restart_propagates_stop_error_and_does_not_run_start() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(home.join("run")).unwrap();
 
     let mut child = Command::new("sleep")

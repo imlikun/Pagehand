@@ -15,7 +15,7 @@ Pagehand 采用独立的更新节奏。对其他项目的修复逐项评估和�
 
 ## 1.1 兼容性
 
-日常使用的名称为 **Pagehand（页手）**。本地命令为 `ph`，旧任务可继续使用兼容的 `bsk` 入口。环境变量 `BSK_*`、数据目录 `~/.bsk`、技能名称 `browser-skill` 和协议包名保持不变，以便沿用已配置的客户端。
+产品名为 **Pagehand（页手）**，命令统一使用 `ph`。沿用现有通信协议和本地数据目录。
 
 ## 2. 协作功能
 
@@ -28,7 +28,7 @@ Pagehand 采用独立的更新节奏。对其他项目的修复逐项评估和�
 
 扩展构建、安装和回滚前的准备见[中文说明](README.zh-CN.md)。命令行脚本与端到端测试的版本校验需要随扩展版本同步更新。登录辅助的场景和隔离测试命令见[开发说明](docs/login-assist.zh-CN.md)。
 
-安装脚本默认查找本仓库发布的 CLI 包。仅包含扩展的发布包没有 CLI 所需的 `version.json`，现有 Pagehand 用户更新扩展时无需运行安装脚本。首次构建 CLI 需 Rust 工具链和系统编译依赖，在仓库根目录执行 `cargo build --release -p bsk --locked`。
+安装脚本默认查找本仓库发布的 CLI 包。仅包含扩展的发布包没有 CLI 所需的 `version.json`，现有 Pagehand 用户更新扩展时无需运行安装脚本。首次构建 CLI 需 Rust 工具链和系统编译依赖，在仓库根目录执行 `cargo build --release --bin ph --locked`。
 
 ## 4. 回滚
 

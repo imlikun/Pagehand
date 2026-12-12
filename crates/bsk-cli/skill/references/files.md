@@ -1,8 +1,8 @@
 # Upload and download
 
 ```sh
-bsk upload @e3 --file ./report.pdf --session <id>
-bsk download @e3 --out ./report.pdf --session <id>
+ph upload @e3 --file ./report.pdf --session <id>
+ph download @e3 --out ./report.pdf --session <id>
 ```
 
 Upload discloses the file to the site; download accepts site-controlled bytes.

@@ -1,4 +1,4 @@
-//! `bsk screenshot` — viewport, DOM element / Canvas region ref PNGs,
+//! `ph screenshot` — viewport, DOM element / Canvas region ref PNGs,
 //! and disk-streamed full-page captures.
 //! The CLI alone owns the final output path; full-page image bytes arrive in
 //! bounded chunks and become visible only after a complete atomic write.
@@ -32,7 +32,7 @@ pub struct ScreenshotArgs {
     #[arg(long = "tab-id")]
     pub tab_id: Option<i64>,
 
-    /// Optional `@eN` ref from the latest `bsk observe` or `bsk snapshot`.
+    /// Optional `@eN` ref from the latest `ph observe` or `ph snapshot`.
     /// Crops the capture to the referenced DOM element or Canvas region.
     #[arg(long = "ref")]
     pub ref_: Option<String>,
@@ -338,7 +338,7 @@ mod tests {
     fn full_page_arguments_are_explicit_and_ref_is_exclusive() {
         use clap::Parser;
         let parse = |extra: &[&str]| {
-            let mut args = vec!["bsk", "screenshot", "--session", "s1"];
+            let mut args = vec!["ph", "screenshot", "--session", "s1"];
             args.extend_from_slice(extra);
             crate::cli::Cli::try_parse_from(args)
         };

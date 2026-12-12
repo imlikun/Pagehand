@@ -1,6 +1,6 @@
 // ObservationService host tests: state machine, cadence/backoff, observation-
 // traffic isolation, interrupt routing, the owned boundary, and the HTTP/SSE
-// interface. All bsk runs are faked; the scheduler is a manual timer queue.
+// interface. All ph runs are faked; the scheduler is a manual timer queue.
 
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";

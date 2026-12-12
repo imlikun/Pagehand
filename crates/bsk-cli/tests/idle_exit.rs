@@ -28,7 +28,7 @@ fn wait_for_pid_exit(pid: i32, timeout: Duration) -> bool {
 #[test]
 fn daemon_self_exits_after_idle_timeout() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
     let out = Command::new(bsk_bin())
@@ -36,7 +36,7 @@ fn daemon_self_exits_after_idle_timeout() {
         .env("RUST_LOG", "warn")
         .args(["daemon", "start", "--port", "0", "--daemon-idle", "2s"])
         .output()
-        .expect("spawn bsk daemon start");
+        .expect("spawn ph daemon start");
     assert!(
         out.status.success(),
         "daemon start failed: {}",
@@ -62,7 +62,7 @@ fn daemon_self_exits_after_idle_timeout() {
 #[test]
 fn daemon_stays_alive_while_ipc_connection_is_open() {
     let tmp = TempDir::new().unwrap();
-    let home = tmp.path().join("bsk");
+    let home = tmp.path().join("ph");
     std::fs::create_dir_all(&home).unwrap();
 
     let out = Command::new(bsk_bin())
@@ -70,7 +70,7 @@ fn daemon_stays_alive_while_ipc_connection_is_open() {
         .env("RUST_LOG", "warn")
         .args(["daemon", "start", "--port", "0", "--daemon-idle", "2s"])
         .output()
-        .expect("spawn bsk daemon start");
+        .expect("spawn ph daemon start");
     assert!(
         out.status.success(),
         "daemon start failed: {}",

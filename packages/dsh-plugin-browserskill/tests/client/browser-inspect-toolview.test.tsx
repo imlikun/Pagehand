@@ -68,7 +68,7 @@ describe("viewModelOf", () => {
   it("derives the running model from the call frame", () => {
     const model = viewModelOf(runningBlock('{"action":"screenshot","session":"s1"}'));
     expect(model.state).toBe("running");
-    expect(model.command).toBe("bsk screenshot --session s1");
+    expect(model.command).toBe("ph screenshot --session s1");
     expect(model.image).toBeNull();
   });
 
@@ -81,7 +81,7 @@ describe("viewModelOf", () => {
     expect(model.state).toBe("ok");
     expect(model.image).toBe(ATTACHMENT);
     expect(model.output).toBe(IMAGE_TEXT);
-    expect(model.command).toBe("bsk screenshot --session (current)");
+    expect(model.command).toBe("ph screenshot --session (current)");
   });
 
   it("keeps the path-only form image-free", () => {
@@ -107,7 +107,7 @@ describe("viewModelOf", () => {
       ]),
     );
     expect(model.title).toBe("Observe");
-    expect(model.command).toBe("bsk observe --session s1");
+    expect(model.command).toBe("ph observe --session s1");
     expect(model.image).toBeNull();
   });
 
@@ -118,7 +118,7 @@ describe("viewModelOf", () => {
       ),
     );
     expect(model.command).toBe(
-      "bsk console --session s1 --tab-id 7 --since 4 --limit 20 --max-text-chars 500 --include-stack",
+      "ph console --session s1 --tab-id 7 --since 4 --limit 20 --max-text-chars 500 --include-stack",
     );
   });
 });
@@ -161,7 +161,7 @@ describe("BrowserInspectToolView", () => {
   it("renders the running form without output", () => {
     const loadImage = vi.fn();
     renderView(runningBlock('{"action":"screenshot"}'), loadImage);
-    expect(screen.getByText("bsk screenshot --session (current)")).toBeTruthy();
+    expect(screen.getByText("ph screenshot --session (current)")).toBeTruthy();
     expect(loadImage).not.toHaveBeenCalled();
   });
 });

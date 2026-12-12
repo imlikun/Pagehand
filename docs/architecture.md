@@ -16,9 +16,9 @@ flowchart TB
   end
 
   subgraph host [Developer machine]
-  Agent -->|shell: bsk ...| CLI[bsk CLI]
-  CLI <-->|JSON Lines / UDS| Daemon[bsk daemon]
-  Daemon <-->|WebSocket JSON| Ext[bsk extension MV3]
+  Agent -->|shell: ph ...| CLI[ph CLI]
+  CLI <-->|JSON Lines / UDS| Daemon[ph daemon]
+  Daemon <-->|WebSocket JSON| Ext[ph extension MV3]
   end
 
   subgraph browser [Chromium]
@@ -30,9 +30,9 @@ flowchart TB
 
 ## Components
 
-### bsk CLI (`crates/bsk-cli`)
+### ph CLI (`crates/bsk-cli`)
 
-- Parses verb-noun subcommands (`bsk session start`, `bsk click`, …).
+- Parses verb-noun subcommands (`ph session start`, `ph click`, …).
 - Uses IPC to discover a running daemon. Automatically starts one only when
   discovery or its listener is absent, unless `BSK_AUTO_START=0` disables implicit
   startup. See [sandboxed agent setup](sandboxed-agents.md) for host-managed daemons.
@@ -48,9 +48,9 @@ Key modules:
 | `ipc_client.rs` | UDS client, line framing |
 | `daemon/` | WS server, session routing, idle shutdown |
 
-### bsk daemon (same binary: `bsk daemon`)
+### ph daemon (same binary: `ph daemon`)
 
-- In local mode, listens on loopback WebSocket (default **52800**, configurable with `bsk daemon start --port`) for extensions. The extension popup saves the matching connection port; saving ends existing sessions and reconnects when enabled.
+- In local mode, listens on loopback WebSocket (default **52800**, configurable with `ph daemon start --port`) for extensions. The extension popup saves the matching connection port; saving ends existing sessions and reconnects when enabled.
 - Server mode supports authenticated remote extension connections with device pairing, renewal and revocation. Native TLS or a TLS reverse proxy provides WSS; the deployment supervisor owns server restarts.
 - Validates `Origin: chrome-extension://…` on handshake.
 - Maintains `browsers` (connected extensions) and `sessions` (Agent Window bindings).
@@ -66,7 +66,7 @@ State files under `~/.bsk/`:
 | `daemon.log` | Rolling trace log |
 | `daemon.pid` | PID for status/doctor |
 
-### bsk extension (`apps/extension`)
+### ph extension (`apps/extension`)
 
 WXT / MV3 Chromium extension. Built with React popup and a service worker background.
 
@@ -86,7 +86,7 @@ Shared Rust types + JSON Schema generation. TypeScript mirrors frame shapes in
 
 ## Typical tool call
 
-1. Agent runs `bsk click @e1 --tab-id 42 --session ab12`.
+1. Agent runs `ph click @e1 --tab-id 42 --session ab12`.
 2. CLI ensures daemon is running, opens UDS, sends one JSON request line.
 3. Daemon resolves session `ab12` → browser client → forwards `tool.click` over WS.
 4. Extension dispatcher validates sandbox rules, invokes CDP via `BrowserDriver`.
@@ -103,7 +103,7 @@ mutation for session queueing and user-interruption gating.
   + session-scoped ref-store + borrow table.
 - **Sandbox-only**: write tools require tabs inside the Agent Window unless the tab
   was **borrowed** from the user profile.
-- **Session stop is mandatory** in agent workflows (`bsk session stop`); idle timeout
+- **Session stop is mandatory** in agent workflows (`ph session stop`); idle timeout
   (default 5 min) is a safety net only.
 - Multiple sessions on one browser → multiple Agent Windows, fully isolated.
 - Remote content reads and actions require task-created or explicitly borrowed tabs.
@@ -124,14 +124,14 @@ mutation for session queueing and user-interruption gating.
 | --- | --- |
 | Same session | Daemon serializes RPCs (ref-store safety) |
 | Different sessions | Parallel |
-| Multiple browsers | `bsk session start --browser <id>` when >1 extension connected |
+| Multiple browsers | `ph session start --browser <id>` when >1 extension connected |
 
 ## Module dependency graph
 
 ```mermaid
 flowchart LR
   subgraph rust [Rust workspace]
-    CLI[bsk CLI crate]
+    CLI[ph CLI crate]
     Proto[bsk-protocol]
     CLI --> Proto
   end
@@ -183,7 +183,7 @@ return `unsupported`; screenshots and other RPC content results remain available
 browser-skill/
 ├── apps/extension/       # WXT Chromium extension
 ├── crates/
-│   ├── bsk-cli/           # `bsk` binary (CLI + daemon)
+│   ├── bsk-cli/           # `ph` binary (CLI + daemon)
 │   │   └── skill/        # Canonical CLI SKILL.md + references/
 │   └── bsk-protocol/      # Wire types + schemas
 ├── install.sh            # CLI installer (GitHub Releases)

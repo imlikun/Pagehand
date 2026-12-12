@@ -27,7 +27,7 @@ pub(crate) const BSK_HOME_HINT: &str = "set BSK_HOME to a writable private direc
     when using a host daemon, use the same shared directory and allow access to it \
     and its IPC endpoint in the sandbox settings";
 
-/// Resolve the bsk home directory:
+/// Resolve the ph home directory:
 /// 1. `BSK_HOME` env var (any non-empty value); or
 /// 2. `~/.bsk` (using [`dirs::home_dir`]).
 pub fn bsk_home() -> Result<PathBuf> {
@@ -52,7 +52,7 @@ pub fn ensure_bsk_home() -> Result<PathBuf> {
             "platform home lookup"
         };
         format!(
-            "cannot prepare bsk home {} (from {source}); {BSK_HOME_HINT}",
+            "cannot prepare ph home {} (from {source}); {BSK_HOME_HINT}",
             home.display()
         )
     })?;
@@ -62,7 +62,7 @@ pub fn ensure_bsk_home() -> Result<PathBuf> {
 fn prepare_home(home: &Path) -> Result<()> {
     if !home.exists() {
         std::fs::create_dir_all(home)
-            .with_context(|| format!("create bsk home {}", home.display()))?;
+            .with_context(|| format!("create ph home {}", home.display()))?;
     }
     #[cfg(unix)]
     {

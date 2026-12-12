@@ -68,14 +68,14 @@ describe("createBskRunner", () => {
   it("appends --json and collects stdout", async () => {
     const child = new FakeChild();
     const seen: string[][] = [];
-    const runner = createBskRunner("bsk", (cmd: string, args: string[]) => {
+    const runner = createBskRunner("ph", (cmd: string, args: string[]) => {
       seen.push([cmd, ...args]);
       return child as unknown as ChildProcess;
     });
     const promise = runner.run(["session", "list"]);
     child.finish(0, '{"ok":true}');
     const result = await promise;
-    expect(seen).toEqual([["bsk", "session", "list", "--json"]]);
+    expect(seen).toEqual([["ph", "session", "list", "--json"]]);
     expect(result).toMatchObject({
       code: 0,
       stdout: '{"ok":true}',
@@ -86,7 +86,7 @@ describe("createBskRunner", () => {
 
   it("kills the child when the abort signal fires", async () => {
     const child = new FakeChild();
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     const controller = new AbortController();
     const promise = runner.run(["snapshot"], { signal: controller.signal });
     controller.abort();
@@ -97,7 +97,7 @@ describe("createBskRunner", () => {
 
   it("kills the child on timeout", async () => {
     const child = new FakeChild();
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     const result = await runner.run(["snapshot"], { timeoutMs: 5 });
     expect(result.timedOut).toBe(true);
     expect(child.killedWith.length).toBeGreaterThan(0);
@@ -105,7 +105,7 @@ describe("createBskRunner", () => {
 
   it("settles on timeout even when close never fires", async () => {
     // When something else still holds the stdio pipes (issue #180: the daemon
-    // `bsk` auto-spawned), `exit` fires but `close` never follows.
+    // `ph` auto-spawned), `exit` fires but `close` never follows.
     const child = new FakeChild();
     child.kill = (signal: string) => {
       if (child.exitCode !== null || child.signalCode !== null) return false;
@@ -114,7 +114,7 @@ describe("createBskRunner", () => {
       queueMicrotask(() => child.emit("exit", null, signal));
       return true;
     };
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     const result = await Promise.race([
       runner.run(["session", "start"], { timeoutMs: 5 }),
       new Promise<never>((_, reject) =>
@@ -133,7 +133,7 @@ describe("createBskRunner", () => {
       queueMicrotask(() => child.emit("exit", null, signal));
       return true;
     };
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     const controller = new AbortController();
     const promise = runner.run(["snapshot"], { signal: controller.signal });
     controller.abort();
@@ -157,7 +157,7 @@ describe("createBskRunner", () => {
       child.killedWith.push(signal);
       return true; // no exit, no close, ever
     };
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     let result: BskRunResult | undefined;
     void runner.run(["session", "start"], { timeoutMs: 100 }).then((r) => {
       result = r;
@@ -174,11 +174,11 @@ describe("createBskRunner", () => {
   });
 
   it("returns the output after a normal exit even when close never fires", async () => {
-    // The shape of issue #180: `bsk session start` prints its JSON and exits, but
+    // The shape of issue #180: `ph session start` prints its JSON and exits, but
     // the daemon it auto-spawned still holds the stdio pipes, so `close` never fires.
     vi.useFakeTimers();
     const child = new FakeChild();
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     let result: BskRunResult | undefined;
     void runner.run(["session", "start"], { timeoutMs: 120_000 }).then((r) => {
       result = r;
@@ -195,7 +195,7 @@ describe("createBskRunner", () => {
   it("closes its ends of the pipes after settling without close", async () => {
     vi.useFakeTimers();
     const child = new FakeChild();
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     let result: BskRunResult | undefined;
     void runner.run(["session", "start"]).then((r) => {
       result = r;
@@ -215,7 +215,7 @@ describe("createBskRunner", () => {
     // the window so a delayed tail is not cut off.
     vi.useFakeTimers();
     const child = new FakeChild();
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     let result: BskRunResult | undefined;
     void runner.run(["session", "start"], { timeoutMs: 120_000 }).then((r) => {
       result = r;
@@ -236,7 +236,7 @@ describe("createBskRunner", () => {
     // caller forever, so the cap ends the drain and collection stops with it.
     vi.useFakeTimers();
     const child = new FakeChild();
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     let result: BskRunResult | undefined;
     void runner.run(["session", "start"], { timeoutMs: 100 }).then((r) => {
       result = r;
@@ -257,7 +257,7 @@ describe("createBskRunner", () => {
   it("uses the drain deadline after the process exits before timeout", async () => {
     vi.useFakeTimers();
     const child = new FakeChild();
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     let result: BskRunResult | undefined;
     void runner.run(["snapshot"], { timeoutMs: 100 }).then((r) => {
       result = r;
@@ -274,7 +274,7 @@ describe("createBskRunner", () => {
 
   it("still waits for close on a normal exit so stdout is fully drained", async () => {
     const child = new FakeChild();
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     const promise = runner.run(["session", "list"]);
     child.exitCode = 0;
     child.emit("exit", 0, null); // process gone, pipes still open
@@ -286,7 +286,7 @@ describe("createBskRunner", () => {
 
   it("killAll terminates in-flight children", async () => {
     const child = new FakeChild();
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     const promise = runner.run(["session", "list"]);
     runner.killAll();
     const result = await promise;
@@ -305,7 +305,7 @@ describe("createBskRunner", () => {
         return true; // no exit, no close, ever
       };
     }
-    const runner = createBskRunner("bsk", fakeSpawn([...children]));
+    const runner = createBskRunner("ph", fakeSpawn([...children]));
     const results: (BskRunResult | undefined)[] = [undefined, undefined];
     void runner.run(["snapshot"], { tag: "s1" }).then((r) => {
       results[0] = r;
@@ -329,7 +329,7 @@ describe("createBskRunner against real processes", () => {
     ? ["--experimental-strip-types"]
     : [];
   const runnerUrl = new URL("../src/runner.ts", import.meta.url).href;
-  // Stands in for `bsk`: prints its JSON and exits, leaving a detached grandchild
+  // Stands in for `ph`: prints its JSON and exits, leaving a detached grandchild
   // that inherited the stdio pipes and holds them open (issue #180), so the
   // parent's `close` never fires.
   const fakeBsk = [
@@ -341,11 +341,11 @@ describe("createBskRunner against real processes", () => {
     "grandchild.unref();",
     "process.stdout.write(JSON.stringify({ ok: true, grandchild: grandchild.pid }));",
   ].join("\n");
-  const hostSource = (bskPath: string) =>
+  const hostSource = (phPath: string) =>
     [
       `import { createBskRunner } from ${JSON.stringify(runnerUrl)};`,
       "const runner = createBskRunner(process.execPath);",
-      `const result = await runner.run([${JSON.stringify(bskPath)}]);`,
+      `const result = await runner.run([${JSON.stringify(phPath)}]);`,
       "process.stdout.write(JSON.stringify({ code: result.code, stdout: result.stdout }));",
     ].join("\n");
 
@@ -353,10 +353,10 @@ describe("createBskRunner against real processes", () => {
     const dir = await mkdtemp(join(tmpdir(), "bsk-runner-"));
     let grandchild: number | undefined;
     try {
-      const bskPath = join(dir, "bsk.mjs");
-      await writeFile(bskPath, fakeBsk);
+      const phPath = join(dir, "ph.mjs");
+      await writeFile(phPath, fakeBsk);
       const hostPath = join(dir, "host.mts");
-      await writeFile(hostPath, hostSource(bskPath));
+      await writeFile(hostPath, hostSource(phPath));
       // A separate process, because the claim is about the host staying alive:
       // it must run the command and then exit on its own.
       const host = spawn(process.execPath, [...typeStripping, "--no-warnings", hostPath], {
@@ -408,11 +408,11 @@ describe("Windows parent cancellation", () => {
   it("opts in to stdin cancellation and waits for CLI reconciliation", async () => {
     const child = Object.assign(new FakeChild(), { stdin: new PassThrough() });
     const spawn = vi.fn(() => child as unknown as ChildProcess);
-    const runner = createBskRunner("bsk", spawn);
+    const runner = createBskRunner("ph", spawn);
     const abort = new AbortController();
     const result = runner.run(["snapshot"], { signal: abort.signal });
     expect(spawn.mock.calls[0]).toEqual([
-      "bsk",
+      "ph",
       ["snapshot", "--json"],
       {
         windowsHide: true,
@@ -431,7 +431,7 @@ describe("Windows parent cancellation", () => {
   it("bounds cancellation of an old or unresponsive CLI", async () => {
     vi.useFakeTimers();
     const child = Object.assign(new FakeChild(), { stdin: new PassThrough() });
-    const runner = createBskRunner("bsk", fakeSpawn([child]));
+    const runner = createBskRunner("ph", fakeSpawn([child]));
     const result = runner.run(["snapshot"], { timeoutMs: 5 });
     await vi.advanceTimersByTimeAsync(5);
     expect(child.stdin.writableEnded).toBe(true);
@@ -447,7 +447,7 @@ describe("Windows parent cancellation", () => {
     vi.useFakeTimers();
     const a = Object.assign(new FakeChild(), { stdin: new PassThrough() });
     const b = Object.assign(new FakeChild(), { stdin: new PassThrough() });
-    const runner = createBskRunner("bsk", fakeSpawn([a, b]));
+    const runner = createBskRunner("ph", fakeSpawn([a, b]));
     const first = runner.run(["snapshot"], { tag: "a" });
     const second = runner.run(["snapshot"], { tag: "b" });
     expect(runner.killFor("a")).toBe(1);
@@ -461,7 +461,7 @@ describe("Windows parent cancellation", () => {
 
   it("does not start work for an already-aborted call", async () => {
     const spawn = vi.fn();
-    const runner = createBskRunner("bsk", spawn);
+    const runner = createBskRunner("ph", spawn);
     const signal = AbortSignal.abort();
     expect(await runner.run(["snapshot"], { signal })).toMatchObject({ aborted: true });
     expect(spawn).not.toHaveBeenCalled();
@@ -539,9 +539,9 @@ describe("parseBskJson", () => {
 
 describe("isCommandNotFound", () => {
   it("detects ENOENT spawn failures", () => {
-    expect(
-      isCommandNotFound(Object.assign(new Error("spawn bsk ENOENT"), { code: "ENOENT" })),
-    ).toBe(true);
+    expect(isCommandNotFound(Object.assign(new Error("spawn ph ENOENT"), { code: "ENOENT" }))).toBe(
+      true,
+    );
     expect(isCommandNotFound(new Error("other"))).toBe(false);
   });
 });

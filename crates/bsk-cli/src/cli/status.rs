@@ -1,4 +1,4 @@
-//! `bsk status` — auto-spawn the daemon, query `system.status`, render.
+//! `ph status` — auto-spawn the daemon, query `system.status`, render.
 
 use std::time::Duration;
 
@@ -18,7 +18,7 @@ pub enum Output {
     Json,
 }
 
-/// Run `bsk status`. Returns the result so callers (tests, doctor) can
+/// Run `ph status`. Returns the result so callers (tests, doctor) can
 /// reuse it.
 pub fn run(output: Output) -> Result<StatusResult, CliError> {
     let info = ensure_daemon().context("ensure daemon is running")?;
@@ -56,7 +56,7 @@ pub(crate) fn query_sock_with_wait(
 fn render_human(s: &StatusResult) {
     if !s.version_skew_browsers.is_empty() {
         // Emit the version-skew banner first so it's the first thing
-        // a user sees on `bsk status`. Yellow text via the bare ANSI
+        // a user sees on `ph status`. Yellow text via the bare ANSI
         // escape; clipped automatically when stdout is not a TTY by
         // most terminals' colour policy. We do not pull in `console`
         // / `owo-colors` for this milestone — keeping the dependency

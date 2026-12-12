@@ -28,7 +28,7 @@ export async function handleDownload(
   params: DownloadParams,
   deps: DownloadDeps,
 ): Promise<DownloadResult | RpcError> {
-  if (downloadActive) return { code: "invalid_params", message: "another bsk download is active" };
+  if (downloadActive) return { code: "invalid_params", message: "another ph download is active" };
   downloadActive = true;
   try {
     const ctx = lookupSession(manager, params, "download");

@@ -22,7 +22,7 @@ describe("profile instructions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy instructions" }));
     const text = vi.mocked(navigator.clipboard.writeText).mock.calls[0]?.[0];
     expect(text).toContain('browser "Work" (instance ID: a1234567)');
-    expect(text).toContain("bsk session start --browser a1234567 --json");
+    expect(text).toContain("ph session start --browser a1234567 --json");
     expect(text).toContain('browser_session({ action: "start", browser: "a1234567" })');
     expect(text).toContain("use the tool call instead of running the CLI command separately");
     expect(text).toContain("every new session for this task");
@@ -67,7 +67,7 @@ describe("profile instructions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy instructions" }));
     await screen.findByRole("button", { name: "Copied" });
     expect(vi.mocked(navigator.clipboard.writeText).mock.calls[1]?.[0]).toContain(
-      "bsk session start --browser b1234567 --json",
+      "ph session start --browser b1234567 --json",
     );
     expect(vi.mocked(navigator.clipboard.writeText).mock.calls[1]?.[0]).toContain(
       'browser_session({ action: "start", browser: "b1234567" })',
@@ -89,7 +89,7 @@ describe("profile instructions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy instructions" }));
     const text = vi.mocked(navigator.clipboard.writeText).mock.calls[0]?.[0];
     expect(text).toContain(JSON.stringify(label));
-    expect(text).toContain("CLI: bsk session start --browser a1234567 --json");
+    expect(text).toContain("CLI: ph session start --browser a1234567 --json");
     expect(text).toContain('browser_session({ action: "start", browser: "a1234567" })');
     expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
   });
@@ -150,7 +150,7 @@ describe("profile instructions", () => {
     render(<ProfileInstructions label="Work" instanceId="a1234567" connected />);
     fireEvent.click(screen.getByRole("button"));
     expect(vi.mocked(navigator.clipboard.writeText).mock.calls[0]?.[0]).toContain(
-      "bsk session start --browser a1234567 --json",
+      "ph session start --browser a1234567 --json",
     );
     expect(vi.mocked(navigator.clipboard.writeText).mock.calls[0]?.[0]).toContain(
       'browser_session({ action: "start", browser: "a1234567" })',

@@ -187,7 +187,7 @@ export function ControlOverlay({
       >
         <img
           src={logoUrl}
-          alt="browser-skill"
+          alt="Pagehand"
           style={{ width: 24, height: 24, borderRadius: 4, flexShrink: 0 }}
         />
         <span

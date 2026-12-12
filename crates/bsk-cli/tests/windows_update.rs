@@ -29,7 +29,7 @@ impl ReleaseServer {
         let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
         archive
             .start_file(
-                "bsk.exe",
+                "ph.exe",
                 zip::write::SimpleFileOptions::default()
                     .compression_method(zip::CompressionMethod::Stored),
             )
@@ -42,7 +42,7 @@ impl ReleaseServer {
         let manifest = serde_json::to_vec(&serde_json::json!({
             "version": release_fixture::newer_version(),
             "assets": {"windows-x64": {
-                "url": format!("{url}/bsk.zip"),
+                "url": format!("{url}/ph.zip"),
                 "sha256": Sha256::digest(&archive).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),
             }},
         }))
@@ -80,7 +80,7 @@ impl ReleaseServer {
                     }
                     request.extend_from_slice(&chunk[..len]);
                 }
-                let body = if request.starts_with(b"GET /bsk.zip ") {
+                let body = if request.starts_with(b"GET /ph.zip ") {
                     worker_requests.fetch_add(1, Ordering::SeqCst);
                     &archive
                 } else {
@@ -155,7 +155,7 @@ impl Fixture {
         let tmp = tempfile::TempDir::new().unwrap();
         let dir = tmp.path().join("中文 space %PATH% ! & (update)");
         fs::create_dir(&dir).unwrap();
-        let exe = dir.join("bsk.exe");
+        let exe = dir.join("ph.exe");
         let home = tmp.path().join("home");
         fs::create_dir(&home).unwrap();
         fs::copy(env!("CARGO_BIN_EXE_ph"), &exe).unwrap();
@@ -208,7 +208,7 @@ impl Fixture {
             })
             .collect();
         panic!(
-            "timed out waiting for {description}; files next to bsk.exe: {leftovers:?}; daemon logs: {home_logs:?}"
+            "timed out waiting for {description}; files next to ph.exe: {leftovers:?}; daemon logs: {home_logs:?}"
         );
     }
 
@@ -228,7 +228,7 @@ impl Fixture {
             .unwrap()
             .flatten()
             .map(|entry| entry.file_name().to_string_lossy().into_owned())
-            .filter(|name| name != "bsk.exe" && name != ".bsk.exe.update.lock")
+            .filter(|name| name != "ph.exe" && name != ".ph.exe.update.lock")
             .collect()
     }
 }
@@ -291,7 +291,7 @@ impl RestrictiveJob {
     }
 }
 
-/// Runs `bsk --json update --yes` once its parent has put it in a Job, and
+/// Runs `ph --json update --yes` once its parent has put it in a Job, and
 /// writes the outcome to `BSK_GATED_OUTPUT`.
 #[test]
 #[ignore = "subprocess entry point"]
@@ -413,7 +413,7 @@ fn manual_update_replaces_the_running_executable_in_place() {
     // The CLI ran from the image it moved aside; the next daemon removes it.
     let leftovers = fixture.leftovers();
     assert!(
-        leftovers.len() == 1 && leftovers[0].starts_with(".bsk.exe.old-"),
+        leftovers.len() == 1 && leftovers[0].starts_with(".ph.exe.old-"),
         "{leftovers:?}"
     );
     let start = fixture

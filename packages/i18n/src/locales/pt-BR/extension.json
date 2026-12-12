@@ -46,7 +46,7 @@
     "daemonVersion": "daemon v{{version}}",
     "extensionVersion": "extensão v{{version}}",
     "extensionVersionHint": "Versão da extensão",
-    "daemonVersionHint": "Versão do bsk",
+    "daemonVersionHint": "Versão do ph",
     "protocolVersion": "protocolo v{{version}}",
     "extensionProtocol": "protocolo da extensão v{{version}}",
     "daemonProtocol": "protocolo do daemon v{{version}}",
@@ -76,7 +76,7 @@
       "copyButton": "Copiar instruções de gravação",
       "copied": "Copiado",
       "hintDisconnected": "Disponível após conectar",
-      "promptTemplate": "Use a CLI `bsk` do Pagehand para gravar as ações do navegador que estou prestes a demonstrar.\n\nEtapas:\n1. Execute: {{command}}\n2. Assim que você confirmar que foi iniciado, eu mesmo vou operar na janela aberta.\n3. Depois que eu clicar em Concluir, leia o pacote `./trace` gerado (`trace.json` + `states/`) e resuma o que eu fiz."
+      "promptTemplate": "Use a CLI `ph` do Pagehand para gravar as ações do navegador que estou prestes a demonstrar.\n\nEtapas:\n1. Execute: {{command}}\n2. Assim que você confirmar que foi iniciado, eu mesmo vou operar na janela aberta.\n3. Depois que eu clicar em Concluir, leia o pacote `./trace` gerado (`trace.json` + `states/`) e resuma o que eu fiz."
     },
     "interaction": {
       "title": "Configurações de automação",
@@ -127,7 +127,7 @@
     "remotePermissionsHint": "O servidor pode controlar janelas de tarefas dedicadas. A confirmação para tomar guias existentes emprestadas segue as configurações de automação abaixo.",
     "profile": {
       "hint": "Envie estas instruções ao seu agente para usar este navegador.",
-      "unavailableHint": "Conecte este perfil do navegador ao bsk para copiar as instruções.",
+      "unavailableHint": "Conecte este perfil do navegador ao ph para copiar as instruções.",
       "copyButton": "Copiar instruções",
       "copyFailed": "Não foi possível copiar as instruções. Tente novamente.",
       "promptTemplate": "Para esta tarefa, use o Pagehand no navegador {{name}} (ID da instância: {{instanceId}}). Inicie cada nova sessão desta tarefa com a interface apropriada:\nCLI: {{command}}\nDeepSeek Harness: {{toolCall}}\nNo DeepSeek Harness, chame a ferramenta sem executar o comando CLI separadamente.\nSe esta instância não estiver conectada, pare e peça que eu reconecte este perfil. Não omita --browser / browser nem mude para outra instância.",
@@ -251,7 +251,7 @@
     "inputRedacted": "Conteúdo de entrada oculto",
     "empty": "Nenhuma tarefa registrada ainda. Futuras operações do Pagehand aparecerão aqui.",
     "disconnected": "O serviço local está desconectado. Inicie o serviço Pagehand e tente novamente. O histórico existente permanece no seu computador.",
-    "unsupported": "Este serviço local não oferece suporte à auditoria de operações. Atualize o bsk e tente novamente.",
+    "unsupported": "Este serviço local não oferece suporte à auditoria de operações. Atualize o ph e tente novamente.",
     "requestFailed": "Não foi possível ler ou salvar o histórico de auditoria. Verifique o armazenamento local e a disponibilidade da tarefa, ou tente novamente após a conclusão da tarefa.",
     "privacyShort": "Salvo localmente por 30 dias. O conteúdo de entrada está oculto.",
     "privacyFull": "O histórico permanece no seu computador. Tarefas concluídas são mantidas por 30 dias. Corpos de entrada, scripts, texto da página e caminhos e parâmetros de URL não são salvos. Os nomes dos alvos recebem uma ocultação básica. As exportações contêm os mesmos registros ocultados.",

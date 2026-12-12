@@ -95,7 +95,7 @@ export function App() {
   const recordStartUrl = startUrlDraft.trim();
   const recordCommand = snapshot.instanceId
     ? [
-        `bsk record start --browser ${snapshot.instanceId}`,
+        `ph record start --browser ${snapshot.instanceId}`,
         recordStartUrl ? `--url ${recordStartUrl}` : "",
         recordPurpose ? `--purpose "${recordPurpose}"` : "",
       ]

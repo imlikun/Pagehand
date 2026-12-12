@@ -1,13 +1,13 @@
 /**
- * Process runner for the `bsk` CLI. Every model-facing tool in this plugin
- * maps to one `bsk <cmd> --json` invocation: spawn the child, capture
+ * Process runner for the `ph` CLI. Every model-facing tool in this plugin
+ * maps to one `ph <cmd> --json` invocation: spawn the child, capture
  * stdout/stderr, honor the dsh cancellation signal by killing the child, and
  * map the CLI's JSON error envelope onto a thrown `BskError`.
  */
 
 import { type ChildProcess, type SpawnOptionsWithoutStdio, spawn } from "node:child_process";
 
-/** Shape of the JSON error envelope `bsk --json` prints on failure. */
+/** Shape of the JSON error envelope `ph --json` prints on failure. */
 export interface BskErrorBody {
   code?: string;
   message?: string;
@@ -16,7 +16,7 @@ export interface BskErrorBody {
   data?: unknown;
 }
 
-/** A failed `bsk` invocation (non-zero exit, timeout, or spawn failure). */
+/** A failed `ph` invocation (non-zero exit, timeout, or spawn failure). */
 export class BskError extends Error {
   readonly code?: string;
   readonly hint?: string;
@@ -61,7 +61,7 @@ export type SpawnImpl = (
 ) => ChildProcess;
 
 export interface BskRunner {
-  /** Run `bsk <args...> --json` and collect its output. */
+  /** Run `ph <args...> --json` and collect its output. */
   run(args: string[], options?: BskRunOptions): Promise<BskRunResult>;
   /** Kill every still-running child (used when the plugin unloads). */
   killAll(): void;
@@ -79,8 +79,8 @@ const WINDOWS_KILL_GRACE_MS = 15_000;
 // once the forced kill has had its chance.
 const SETTLE_AFTER_KILL_SLACK_MS = 1000;
 // `close` fires only once every stdio pipe has reached EOF, which needs every
-// process holding a copy of the pipe handles to be gone, not just `bsk`. When
-// `bsk` auto-spawns the daemon, the daemon can end up holding those handles
+// process holding a copy of the pipe handles to be gone, not just `ph`. When
+// `ph` auto-spawns the daemon, the daemon can end up holding those handles
 // (Windows `CreateProcess` inherits every inheritable handle; issue #180), so
 // after `exit` we drain what the pipes still give us and then settle, rather
 // than waiting for a `close` that may never come. `close` normally follows
@@ -98,7 +98,7 @@ interface LiveRun {
   requestKill: () => boolean;
 }
 
-export function createBskRunner(bskPath: string, spawnImpl: SpawnImpl = spawn): BskRunner {
+export function createBskRunner(phPath: string, spawnImpl: SpawnImpl = spawn): BskRunner {
   const live = new Map<ChildProcess, LiveRun>();
   const windows = process.platform === "win32";
   const cancelling = new Map<ChildProcess, ReturnType<typeof setTimeout>>();
@@ -135,7 +135,7 @@ export function createBskRunner(bskPath: string, spawnImpl: SpawnImpl = spawn): 
         let child: ChildProcess;
         try {
           child = spawnImpl(
-            bskPath,
+            phPath,
             [...args, "--json"],
             windows
               ? {
@@ -296,7 +296,7 @@ export function createBskRunner(bskPath: string, spawnImpl: SpawnImpl = spawn): 
   };
 }
 
-/** True when the spawn failure means the bsk binary itself is missing. */
+/** True when the spawn failure means the ph binary itself is missing. */
 export function isCommandNotFound(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -360,11 +360,11 @@ function abortError(): Error {
   return error;
 }
 
-/** Install guidance shown when the bsk CLI cannot be spawned. */
-export function bskInstallMessage(bskPath: string): string {
+/** Install guidance shown when the ph CLI cannot be spawned. */
+export function bskInstallMessage(phPath: string): string {
   return (
-    `the bsk CLI ("${bskPath}") was not found. BrowserSkill must be installed and on PATH ` +
-    "for browser tools to work — install it from https://github.com/Tencent/BrowserSkill " +
+    `the ph CLI ("${phPath}") was not found. Pagehand must be installed and on PATH ` +
+    "for browser tools to work — install it from https://github.com/imlikun/Pagehand " +
     "(see the README install script or `cargo install`), then retry."
   );
 }
@@ -376,13 +376,13 @@ export function bskInstallMessage(bskPath: string): string {
  */
 export function parseBskJson(result: BskRunResult, commandLabel: string): unknown {
   if (result.timedOut) {
-    throw new BskError(`bsk ${commandLabel} timed out`, { timedOut: true });
+    throw new BskError(`ph ${commandLabel} timed out`, { timedOut: true });
   }
   const body = result.stdout.trim();
   // Killed by our own interrupt (SIGINT from killFor), not by the abort path:
   // say so instead of doubling the generic label into the message.
   if (result.code === null && !result.aborted && !result.timedOut) {
-    throw new BskError(`bsk ${commandLabel} was interrupted (process killed)`);
+    throw new BskError(`ph ${commandLabel} was interrupted (process killed)`);
   }
   if (result.code !== 0) {
     let parsed: BskErrorBody | undefined;
@@ -392,11 +392,11 @@ export function parseBskJson(result: BskRunResult, commandLabel: string): unknow
       parsed = undefined;
     }
     const message =
-      parsed?.message ?? (result.stderr.trim() || body || `bsk ${commandLabel} failed`);
+      parsed?.message ?? (result.stderr.trim() || body || `ph ${commandLabel} failed`);
     // Surface the envelope's actionable hint in the model-facing message; a
     // hint the model cannot see cannot be followed.
     const withHint = parsed?.hint !== undefined ? `${message} (hint: ${parsed.hint})` : message;
-    throw new BskError(`bsk ${commandLabel} failed: ${withHint}`, {
+    throw new BskError(`ph ${commandLabel} failed: ${withHint}`, {
       code: parsed?.code,
       hint: parsed?.hint,
       exitCode: result.code,
@@ -406,7 +406,7 @@ export function parseBskJson(result: BskRunResult, commandLabel: string): unknow
     return JSON.parse(body);
   } catch {
     throw new BskError(
-      `bsk ${commandLabel} did not produce JSON output: ${body.slice(0, 200) || "(empty)"}`,
+      `ph ${commandLabel} did not produce JSON output: ${body.slice(0, 200) || "(empty)"}`,
       { exitCode: result.code },
     );
   }

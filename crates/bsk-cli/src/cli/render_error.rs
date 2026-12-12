@@ -93,7 +93,7 @@ pub fn info_for(code: ErrorCode) -> RenderInfo {
         ErrorCode::UnknownMethod => RenderInfo {
             summary: "daemon does not recognise this RPC method",
             hint: Some(
-                "upgrade both bsk CLI and the browser-skill extension; CLI and daemon may be on mismatched protocol versions",
+                "upgrade both ph CLI and the Pagehand extension; CLI and daemon may be on mismatched protocol versions",
             ),
             // Design §3.1 maps version / protocol incompatibility to
             // exit 5 and the design notes call out `unknown_method`
@@ -105,14 +105,14 @@ pub fn info_for(code: ErrorCode) -> RenderInfo {
         ErrorCode::Unsupported => RenderInfo {
             summary: "this operation is not supported by the current build",
             hint: Some(
-                "check `bsk --version` and the bsk changelog to confirm whether the feature is available",
+                "check `ph --version` and the ph changelog to confirm whether the feature is available",
             ),
             exit_code: 1,
         },
         ErrorCode::InvalidParams => RenderInfo {
             summary: "invalid command parameters",
             hint: Some(
-                "check your command arguments; run `bsk <cmd> --help` to see the expected format",
+                "check your command arguments; run `ph <cmd> --help` to see the expected format",
             ),
             exit_code: 1,
         },
@@ -133,7 +133,7 @@ pub fn info_for(code: ErrorCode) -> RenderInfo {
         ErrorCode::Timeout => RenderInfo {
             summary: "operation timed out",
             hint: Some(
-                "retry the command; if timeouts persist, check `bsk logs` and confirm the browser is still responding",
+                "retry the command; if timeouts persist, check `ph logs` and confirm the browser is still responding",
             ),
             exit_code: 4,
         },
@@ -147,7 +147,7 @@ pub fn info_for(code: ErrorCode) -> RenderInfo {
         ErrorCode::ProtocolError => RenderInfo {
             summary: "protocol error communicating with ph daemon",
             hint: Some(
-                "ensure CLI and daemon protocol versions match — check `protocol version` in `bsk status`",
+                "ensure CLI and daemon protocol versions match — check `protocol version` in `ph status`",
             ),
             exit_code: 2,
         },
@@ -168,7 +168,7 @@ pub fn info_for(code: ErrorCode) -> RenderInfo {
         ErrorCode::VersionTooOld => RenderInfo {
             summary: "peer version is too old to communicate with this build",
             hint: Some(
-                "upgrade both bsk CLI and the browser-skill extension so both sides satisfy `min_compatible_protocol`",
+                "upgrade both ph CLI and the Pagehand extension so both sides satisfy `min_compatible_protocol`",
             ),
             exit_code: 5,
         },
@@ -182,7 +182,7 @@ pub fn info_for(code: ErrorCode) -> RenderInfo {
         ErrorCode::NoBrowserConnected => RenderInfo {
             summary: "no browser is connected to the daemon",
             hint: Some(
-                "open the browser-skill extension in your browser and wait for the popup to show \"connected\"",
+                "open the Pagehand extension in your browser and wait for the popup to show \"connected\"",
             ),
             exit_code: 1,
         },
@@ -346,7 +346,7 @@ pub fn info_for_error(code: ErrorCode, data: Option<&serde_json::Value>) -> Rend
         (ErrorCode::NotFound, "visual_capture_stale") => RenderInfo {
             summary: "Canvas screenshot capture is no longer usable",
             hint: Some(
-                "run `bsk observe`, screenshot the current Canvas ref, and use its new capture_id",
+                "run `ph observe`, screenshot the current Canvas ref, and use its new capture_id",
             ),
             exit_code: base.exit_code,
         },
@@ -380,7 +380,7 @@ pub fn info_for_error(code: ErrorCode, data: Option<&serde_json::Value>) -> Rend
         },
         (ErrorCode::NotFound, reason::REF_NOT_FOUND) => RenderInfo {
             summary: "observation ref was not found for this tab",
-            hint: Some("rerun `bsk observe` for the current tab and use one of the returned refs"),
+            hint: Some("rerun `ph observe` for the current tab and use one of the returned refs"),
             exit_code: base.exit_code,
         },
         (ErrorCode::NotFound, reason::SELECTOR_NOT_FOUND) => RenderInfo {
@@ -433,14 +433,14 @@ pub fn info_for_error(code: ErrorCode, data: Option<&serde_json::Value>) -> Rend
         (ErrorCode::InvalidParams, reason::TARGET_NOT_SELECT) => RenderInfo {
             summary: "target element is not a <select>",
             hint: Some(
-                "choose a native <select> ref or selector from the latest snapshot, or use `bsk click` / `bsk fill` for other controls",
+                "choose a native <select> ref or selector from the latest snapshot, or use `ph click` / `ph fill` for other controls",
             ),
             exit_code: base.exit_code,
         },
         (ErrorCode::InvalidParams, reason::OPTION_NOT_FOUND) => RenderInfo {
             summary: "option value not found in <select>",
             hint: Some(
-                "rerun `bsk snapshot` or `bsk get-html` to list valid option values, then pass them via `--value`",
+                "rerun `ph snapshot` or `ph get-html` to list valid option values, then pass them via `--value`",
             ),
             exit_code: base.exit_code,
         },
@@ -519,7 +519,7 @@ pub fn info_for_error(code: ErrorCode, data: Option<&serde_json::Value>) -> Rend
         (ErrorCode::Unsupported, reason::FILE_INPUT_NOT_ACTIVATED) => RenderInfo {
             summary: "the upload trigger did not activate a file input",
             hint: Some(
-                "the page may use a non-input picker such as showOpenFilePicker(); when effect_state is none, re-observe and use `--mode drop` once only for a reliably identified attachment-receiving area — otherwise use `bsk request-help` with the exact original local path",
+                "the page may use a non-input picker such as showOpenFilePicker(); when effect_state is none, re-observe and use `--mode drop` once only for a reliably identified attachment-receiving area — otherwise use `ph request-help` with the exact original local path",
             ),
             exit_code: base.exit_code,
         },
@@ -527,7 +527,7 @@ pub fn info_for_error(code: ErrorCode, data: Option<&serde_json::Value>) -> Rend
             RenderInfo {
                 summary: "the browser upload transaction could not be established",
                 hint: Some(
-                    "do not retry the same upload blindly; use `bsk request-help` when human help is available",
+                    "do not retry the same upload blindly; use `ph request-help` when human help is available",
                 ),
                 exit_code: base.exit_code,
             }
@@ -535,14 +535,14 @@ pub fn info_for_error(code: ErrorCode, data: Option<&serde_json::Value>) -> Rend
         (ErrorCode::Timeout | ErrorCode::CdpFailed, reason::SET_FILE_INPUT_FAILED) => RenderInfo {
             summary: "the browser could not attach the staged file to the input",
             hint: Some(
-                "check that BrowserSkill has Chrome's 'Allow access to file URLs' permission; otherwise use `bsk request-help`",
+                "check that Pagehand has Chrome's 'Allow access to file URLs' permission; otherwise use `ph request-help`",
             ),
             exit_code: base.exit_code,
         },
         (ErrorCode::Unsupported, reason::UPLOAD_MECHANISM_UNSUPPORTED) => RenderInfo {
             summary: "the browser does not support native file-drop upload",
             hint: Some(
-                "do not retry the same drop; use a standard file-input target or `bsk request-help`",
+                "do not retry the same drop; use a standard file-input target or `ph request-help`",
             ),
             exit_code: base.exit_code,
         },
@@ -559,7 +559,7 @@ pub fn info_for_error(code: ErrorCode, data: Option<&serde_json::Value>) -> Rend
         (ErrorCode::Timeout | ErrorCode::CdpFailed, reason::FILE_DROP_FAILED) => RenderInfo {
             summary: "the browser could not complete the native file drop",
             hint: Some(
-                "do not retry when effect_state is unknown; observe the page first, otherwise use `bsk request-help`",
+                "do not retry when effect_state is unknown; observe the page first, otherwise use `ph request-help`",
             ),
             exit_code: base.exit_code,
         },
@@ -872,7 +872,7 @@ mod tests {
         let data = serde_json::json!({ "reason": reason::REF_NOT_FOUND });
         let info = info_for_error(ErrorCode::NotFound, Some(&data));
         assert_eq!(info.summary, "observation ref was not found for this tab");
-        assert!(info.hint.unwrap().contains("bsk observe"));
+        assert!(info.hint.unwrap().contains("ph observe"));
     }
 
     #[test]
