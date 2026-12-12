@@ -5,7 +5,6 @@ import {
 } from "@/lib/interaction-preferences";
 import { withTaskPreviewStop } from "@/lib/task-preview";
 import { type SessionManager, SessionStartCleanupError } from "@/session-manager/manager";
-import { detectBrowserMeta } from "@/transport/handshake";
 import type { InteractionPolicy, RpcError } from "@/transport/types";
 import { rpcError } from "./errors";
 import { clearRecordingForSession } from "./record";
@@ -54,15 +53,17 @@ export function validateWindowSize(
 
 export interface SessionStartParams {
   session_id: string;
-  /** Opt in to Chrome's shared incognito browsing session. */
-  incognito?: boolean;
   browser_instance_id?: string;
   /** Optional Agent Window outer width in CSS pixels (100..=7680). */
   width?: number;
   /** Optional Agent Window outer height in CSS pixels (100..=7680). */
   height?: number;
-  /** Background by default; true explicitly opens the window in front. */
+  /** Defaults to true so existing clients preserve visible Agent Windows. */
   focused?: boolean;
+  /** Display name of the client that created this session (`Codex`, …). */
+  agent_name?: string;
+  /** Optional task name (`ph session start --name`) shown next to the agent. */
+  task_name?: string;
   /** Legacy input accepted for compatibility; browser settings always decide. */
   unattended?: boolean;
 }
@@ -114,6 +115,43 @@ export interface SessionStopDeps {
    * pure. Tests can inject a fake `ChromeTabsApi` too.
    */
   tabsQuery?: ChromeTabsApi;
+  /** Best-effort cleanup of browser-owned visual markers before mutating tabs. */
+  removeNativeTabMarker?: (tabId: number) => Promise<void>;
+}
+
+/** Longest agent label the control hint renders without truncating mid-word. */
+export const AGENT_NAME_MAX_LENGTH = 32;
+
+/** Longest task label the control hint chip renders before it is clipped. */
+export const TASK_NAME_MAX_LENGTH = 64;
+
+/**
+ * Normalize an optional label the daemon forwards on `tool.session_start`.
+ * Labels are rendered inside the user's page, so drop control characters,
+ * collapse whitespace, and cap the length rather than trusting the client.
+ * `null` means "no label".
+ */
+function sanitizeLabel(
+  value: unknown,
+  maxLength: number,
+  field: string,
+): string | null | RpcError {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") {
+    return { code: "invalid_params", message: `${field} must be a string` };
+  }
+  // eslint-disable-next-line no-control-regex
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  if (cleaned === "") return null;
+  return cleaned.slice(0, maxLength);
+}
+
+export function sanitizeAgentName(value: unknown): string | null | RpcError {
+  return sanitizeLabel(value, AGENT_NAME_MAX_LENGTH, "agent_name");
+}
+
+export function sanitizeTaskName(value: unknown): string | null | RpcError {
+  return sanitizeLabel(value, TASK_NAME_MAX_LENGTH, "task_name");
 }
 
 /**
@@ -135,17 +173,19 @@ export async function handleSessionStart(
   if (params.unattended !== undefined && typeof params.unattended !== "boolean") {
     return { code: "invalid_params", message: "unattended must be a boolean" };
   }
-  if (params.incognito !== undefined && typeof params.incognito !== "boolean") {
-    return { code: "invalid_params", message: "incognito must be a boolean" };
-  }
   const sizeOrErr = validateWindowSize(params.width, params.height);
   if (isRpcError(sizeOrErr)) return sizeOrErr;
+  const agentName = sanitizeAgentName(params.agent_name);
+  if (isRpcError(agentName)) return agentName;
+  const taskName = sanitizeTaskName(params.task_name);
+  if (isRpcError(taskName)) return taskName;
   try {
     await deps.preferences?.readyOrFallback();
     const ctx = await manager.start(params.session_id, {
-      incognito: params.incognito,
       size: sizeOrErr,
       focused: params.focused,
+      agentName: agentName ?? undefined,
+      taskName: taskName ?? undefined,
       signal: deps.signal,
     });
     return {
@@ -190,10 +230,10 @@ export async function handleSessionStart(
  *      cleanly (review parity with M6).
  *   3. Detach CDP sessions the extension still holds for this
  *      session (no-op if M6/M7 didn't attach to any tab).
- *   4. Close the agent-created tabs and the home tab (design §3.2),
- *      retaining the final tab on Yandex for window cleanup.
- *   5. Release the window to the user (dropOnly) if user-created tabs
- *      remain. Otherwise close the window and any remaining agent tabs.
+ *   4. Close the agent-created tabs and the home tab (design §3.2).
+ *   5. If any tab remains — those are user-created tabs — release the
+ *      window to the user (dropOnly) instead of closing it, so user
+ *      tabs survive. Otherwise close the window as before.
  *
  * Failures in step 1 keep the Agent Window open: a failed borrowed tab
  * may still be there, so closing the window would risk losing user
@@ -240,7 +280,6 @@ async function stopSession(
   const returnFailures: SessionStopResult["return_failures"] = [];
   const borrowedIds = Array.from(ctx.borrowedTabs.keys());
   for (const tabId of borrowedIds) {
-    if (manager.get(ctx.sessionId) !== ctx) return {};
     // A close event may have removed this borrow while another tab returned.
     if (!ctx.borrowedTabs.has(tabId)) continue;
     try {
@@ -248,7 +287,6 @@ async function stopSession(
         ...(deps.tabManagement ?? {}),
         cdp: deps.cdp ?? deps.tabManagement?.cdp,
         signal: deps.signal,
-        isSessionLive: () => manager.get(ctx.sessionId) === ctx,
         isAgentWindowId:
           deps.tabManagement?.isAgentWindowId ??
           ((windowId: number) => manager.findByWindowId(windowId) !== null),
@@ -320,12 +358,13 @@ async function stopSession(
   }
 
   return manager.withExpectedWindowClose(ctx, async () => {
-    const interrupted = (): SessionStopResult | RpcError | undefined => {
-      if (deps.signal?.aborted) return { code: "cancelled", message: "session_stop aborted" };
-      // Another lifecycle event may have already released every page. A normal
-      // last-tab close also removes the session; both paths need no more work.
-      if (manager.get(ctx.sessionId) !== ctx) return result;
-    };
+    // Ungroup while the tab still exists rather than closing the last tab in
+    // a Pagehand group. Ordinary user groups are never passed to tabs.ungroup.
+    if (deps.removeNativeTabMarker) {
+      await Promise.allSettled(
+        [...ctx.agentCreatedTabs, ...(ctx.observedTabs ?? [])].map(deps.removeNativeTabMarker),
+      );
+    }
     // Step 4: close every tab explicitly created by the agent, including the
     // home tab. `tabsApi` is a
     // TabMutationApi (remove only); `queryApi` is a separate read-only
@@ -333,29 +372,12 @@ async function stopSession(
     // closing the window (see Step 5).
     const tabsApi = deps.tabManagement?.tabs;
     const queryApi = deps.tabsQuery;
-    // Yandex 26.8 cancels subsequent debugger attachments when tabs.remove
-    // closes the last tab of a window (issue #272). Closing the window
-    // through windows.remove does not trigger that browser bug. Keep
-    // the last owned tab for Step 5, which still checks for user-created tabs.
-    const closeLastTabWithWindow = detectBrowserMeta().name === "yandex";
-    const deferredAgentTabs = new Set<number>();
 
     if (tabsApi) {
       // Close each agent-created tab that still exists.
       const agentCreatedTabIds = Array.from(ctx.agentCreatedTabs);
       for (const tabId of agentCreatedTabIds) {
-        const ended = interrupted();
-        if (ended) return ended;
         try {
-          if (closeLastTabWithWindow && queryApi) {
-            const liveTabs = await queryApi.query({ windowId: ctx.agentWindowId });
-            const ended = interrupted();
-            if (ended) return ended;
-            if (liveTabs.length === 1 && liveTabs[0]?.id === tabId) {
-              deferredAgentTabs.add(tabId);
-              continue;
-            }
-          }
           await tabsApi.remove(tabId);
           ctx.agentCreatedTabs.delete(tabId);
         } catch (err) {
@@ -365,16 +387,11 @@ async function stopSession(
       }
     }
 
-    const ended = interrupted();
-    if (ended) return ended;
-
     // Step 5: decide whether to release (keep) the window or close it.
     let shouldRelease = (ctx.observedTabs?.size ?? 0) > 0;
     if (queryApi) {
       try {
         const liveWindowTabs = await queryApi.query({ windowId: ctx.agentWindowId });
-        const ended = interrupted();
-        if (ended) return ended;
         // Only genuine *user* tabs count toward keeping the window open.
         // An agent tab that failed to close in Step 4 may still be present
         // here; if we counted it as a reason to release (dropOnly), the
@@ -384,30 +401,9 @@ async function stopSession(
           if (t.id === undefined) return false;
           return !ctx.agentCreatedTabs.has(t.id);
         });
-        let leakedAgentTabs = liveWindowTabs.filter(
-          (t): t is chrome.tabs.Tab & { id: number } =>
-            t.id !== undefined && ctx.agentCreatedTabs.has(t.id),
+        const leakedAgentTabs = liveWindowTabs.filter(
+          (t) => t.id !== undefined && ctx.agentCreatedTabs.has(t.id),
         );
-        if (
-          userTabs.length > 0 &&
-          leakedAgentTabs.length > 0 &&
-          tabsApi &&
-          leakedAgentTabs.every((tab) => deferredAgentTabs.has(tab.id))
-        ) {
-          // A user opened a tab after Step 4 deferred the final agent tab.
-          // It is now safe to remove that tab without closing the window.
-          for (const tab of leakedAgentTabs) {
-            const ended = interrupted();
-            if (ended) return ended;
-            try {
-              await tabsApi.remove(tab.id);
-              ctx.agentCreatedTabs.delete(tab.id);
-            } catch (err) {
-              console.warn(`[bsk session_stop] failed to close deferred agent tab ${tab.id}`, err);
-            }
-          }
-          leakedAgentTabs = leakedAgentTabs.filter((tab) => ctx.agentCreatedTabs.has(tab.id));
-        }
         if (leakedAgentTabs.length > 0 && userTabs.length > 0) {
           // Neither releasing ownership nor closing this mixed window is safe.
           // Keep the binding so a later stop can retry only the agent tabs.
@@ -421,11 +417,10 @@ async function stopSession(
             },
           );
         }
-        const failedAgentTabs = leakedAgentTabs.filter((tab) => !deferredAgentTabs.has(tab.id));
-        if (failedAgentTabs.length > 0) {
+        if (leakedAgentTabs.length > 0) {
           console.warn(
-            `[bsk session_stop] ${failedAgentTabs.length} agent tab(s) failed to close; forcing window close instead of release`,
-            failedAgentTabs.map((t) => t.id),
+            `[bsk session_stop] ${leakedAgentTabs.length} agent tab(s) failed to close; forcing window close instead of release`,
+            leakedAgentTabs.map((t) => t.id),
           );
         }
         shouldRelease = userTabs.length > 0;
@@ -434,9 +429,6 @@ async function stopSession(
         // release decision when observed tabs are known to require protection.
       }
     }
-
-    const finished = interrupted();
-    if (finished) return finished;
 
     if (shouldRelease) {
       // Keep the window + its user tabs; only drop the session binding.
@@ -453,7 +445,7 @@ async function stopSession(
       }
       result.window_released = true;
     } else {
-      // Close the window and any remaining agent-owned tabs.
+      // Window is empty (or we couldn't verify state) — close it.
       await manager.stop(params.session_id);
     }
 

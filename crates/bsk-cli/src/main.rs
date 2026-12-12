@@ -1,16 +1,22 @@
 use std::process::ExitCode;
 
-use clap::Parser;
+use clap::{Parser, error::ErrorKind};
 
-use bsk::cli::error::{CliError, Format, render, render_parse_error};
+use bsk::cli::error::{CliError, Format, render};
 use bsk::cli::status::Output;
 use bsk::{Cli, Command, cli};
 
 fn main() -> ExitCode {
-    let args: Vec<_> = std::env::args_os().collect();
-    let cli = match Cli::try_parse_from(&args) {
+    let cli = match Cli::try_parse() {
         Ok(cli) => cli,
-        Err(err) => return render_parse_error(err, &args),
+        Err(err) => {
+            let exit = match err.kind() {
+                ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => 0,
+                _ => 1,
+            };
+            let _ = err.print();
+            return ExitCode::from(exit);
+        }
     };
 
     // The daemon installs its own subscriber (with the rolling file
@@ -34,12 +40,7 @@ fn main() -> ExitCode {
 }
 
 fn dispatch(cli: Cli, format: Format) -> Result<(), CliError> {
-    cli::business_rpc::set_context(cli.flags.context.clone());
-    cli::business_rpc::set_dependencies(cli.flags.depends_on.clone());
     match cli.command {
-        Command::Cooperate(args) => cli::cooperate::dispatch(args, format),
-        Command::Step(args) => cli::step::dispatch(args, format),
-        Command::View(args) => cli::observation_view::dispatch(args, format),
         Command::Daemon(cmd) => cli::daemon::dispatch(cmd).map_err(CliError::Local),
         Command::Status => {
             let output = if cli.flags.json {
@@ -88,14 +89,12 @@ fn dispatch(cli: Cli, format: Format) -> Result<(), CliError> {
         Command::Debug(args) => cli::debug::dispatch(*args, format),
         Command::Network(args) => cli::network::dispatch(args, format),
         Command::GetHtml(args) => cli::get_html::dispatch(args, format),
-        Command::Extract(args) => cli::extract::dispatch(args, format),
         Command::Navigate(args) => cli::navigate::dispatch_navigate_command(args, format),
         Command::NavigateBack(args) => cli::navigate::dispatch_navigate_back(args, format),
         Command::NavigateForward(args) => cli::navigate::dispatch_navigate_forward(args, format),
         Command::Reload(args) => cli::navigate::dispatch_reload(args, format),
         Command::Click(args) => cli::interaction::dispatch_click(args, format),
         Command::Hover(args) => cli::interaction::dispatch_hover(args, format),
-        Command::Drag(args) => cli::drag::dispatch(args, format),
         Command::Wheel(args) => cli::wheel::dispatch(args, format),
         Command::ScrollTo(args) => cli::scroll::dispatch(args, format),
         Command::Focus(args) => cli::interaction::dispatch_focus(args, format),
@@ -107,13 +106,9 @@ fn dispatch(cli: Cli, format: Format) -> Result<(), CliError> {
         Command::Download(args) => cli::download::dispatch(args, format),
         Command::Evaluate(args) => cli::evaluate::dispatch(args, format),
         Command::WaitForNavigation(args) => cli::waits::dispatch_wait_for_navigation(args, format),
-        Command::WaitForElement(args) => cli::waits::dispatch_wait_for_element(args, format),
         Command::WaitMs(args) => cli::waits::dispatch_wait_ms(args, format),
         Command::RequestHelp(args) => cli::human_loop::dispatch(args, format),
         Command::Record(cmd) => cli::record::dispatch(cmd, format),
-        Command::Dialog(cmd) => cli::dialog_control::dispatch_dialog(cmd, format),
-        Command::Operation(cmd) => cli::dialog_control::dispatch_operation(cmd, format),
-        Command::Video(cmd) => cli::video::dispatch(cmd, format),
     }
 }
 

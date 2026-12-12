@@ -1,32 +1,8 @@
 {
-  "cooperation": {
-    "yielding": "Agent 正在停手",
-    "label": "人机协作",
-    "ready": "Agent 已就绪",
-    "acting": "Agent 正在操作",
-    "human": "现在由你操作",
-    "editing": "你正在编辑",
-    "held": "Agent 已暂停",
-    "syncing": "Agent 正在同步",
-    "unavailable": "页面暂不可观察",
-    "hold": "暂停 Agent",
-    "resume": "交给 Agent",
-    "stop": "停止任务",
-    "hints": {
-      "ready": "你可以随时接手",
-      "acting": "你可以随时接手",
-      "human": "停止操作后，Agent 会继续",
-      "editing": "完成编辑后交给 Agent",
-      "held": "准备好后交给 Agent",
-      "yielding": "等待当前操作结束",
-      "syncing": "正在读取最新页面状态",
-      "unavailable": "Agent 已停手"
-    }
-  },
   "popup": {
     "interactionCompatibilityWarning": "已连接到旧版 Daemon（协议 v{{cliProtocol}}）。部分自动化设置需要更新 CLI 和 Daemon 才能完整生效。",
     "brandCategory": "Browser Automation",
-    "brandName": "BrowserSkill",
+    "brandName": "Pagehand",
     "stateLabel": {
       "disconnected": "未连接",
       "connecting": "连接中…",
@@ -35,8 +11,8 @@
       "disabled": "连接已关闭"
     },
     "stateDetail": {
-      "disconnected": "请先打开 BrowserSkill。",
-      "connecting": "正在连接 BrowserSkill…",
+      "disconnected": "请先打开 Pagehand。",
+      "connecting": "正在连接 Pagehand…",
       "connected": "可接收自动化任务。",
       "version_skew": "协议版本不同，请及时升级。"
     },
@@ -47,7 +23,7 @@
       "version_skew": "可升级",
       "disabled": "Off"
     },
-    "connectionToggleTitle": "BrowserSkill 连接",
+    "connectionToggleTitle": "Pagehand 连接",
     "controlHintsToggleTitle": "控制提示",
     "controlHintsToggleHint": "Agent 控制页面时显示提示条和橙色闪光。",
     "controlHintsInfoLabel": "控制提示说明",
@@ -83,7 +59,7 @@
       "title": "浏览器名称",
       "placeholder": "例如：工作账号",
       "save": "保存",
-      "hint": "使用唯一名称，方便向 Agent 指定浏览器。保存时 BrowserSkill 会短暂重连。",
+      "hint": "使用唯一名称，方便向 Agent 指定浏览器。保存时 Pagehand 会短暂重连。",
       "busyHint": "当前浏览器有任务运行，任务结束后可修改名称。",
       "instanceIdError": "名称不能使用 8 位十六进制实例 ID 格式。",
       "edit": "修改浏览器名称",
@@ -100,7 +76,7 @@
       "copyButton": "复制录制指令",
       "copied": "已复制",
       "hintDisconnected": "连接后可用",
-      "promptTemplate": "用 BrowserSkill 的 `bsk` CLI 录制我接下来的浏览器操作。\n\n步骤：\n1. 执行：{{command}}\n2. 你确认已开始后，我会在打开的窗口里自己操作。\n3. 我点“结束”后，读取写出的 `./trace` 目录包（`trace.json` + `states/`），总结我做了什么。"
+      "promptTemplate": "用 Pagehand 的 `bsk` CLI 录制我接下来的浏览器操作。\n\n步骤：\n1. 执行：{{command}}\n2. 你确认已开始后，我会在打开的窗口里自己操作。\n3. 我点“结束”后，读取写出的 `./trace` 目录包（`trace.json` + `states/`），总结我做了什么。"
     },
     "interaction": {
       "title": "自动化设置",
@@ -154,29 +130,21 @@
       "unavailableHint": "将此浏览器个人资料连接到 bsk 后即可复制指令。",
       "copyButton": "复制指令",
       "copyFailed": "复制指令失败，请重试。",
-      "promptTemplate": "本次任务使用 BrowserSkill 的浏览器 {{name}}（实例 ID：{{instanceId}}）。为本次任务创建每个新会话时，请使用对应接口：\nCLI：{{command}}\nDeepSeek Harness：{{toolCall}}\n在 DeepSeek Harness 中请使用工具调用，不要另行执行 CLI 命令。\n如果此实例未连接，请停止并让我重新连接此 Profile。不要省略 --browser / browser，也不要切换到其他实例。",
+      "promptTemplate": "本次任务使用 Pagehand 的浏览器 {{name}}（实例 ID：{{instanceId}}）。为本次任务创建每个新会话时，请使用对应接口：\nCLI：{{command}}\nDeepSeek Harness：{{toolCall}}\n在 DeepSeek Harness 中请使用工具调用，不要另行执行 CLI 命令。\n如果此实例未连接，请停止并让我重新连接此 Profile。不要省略 --browser / browser，也不要切换到其他实例。",
       "title": "当前浏览器",
       "unnamed": "未命名浏览器"
-    },
-    "daemonUpgrade": {
-      "title": "需要升级 bsk 浏览器服务",
-      "description": "正在运行的 bsk 服务（daemon）版本过旧，浏览器任务暂时无法执行。",
-      "runCommand": "请在运行该服务的电脑上打开终端，执行：",
-      "restart": "若已更新仍出现此提示，请通过启动该服务的终端或宿主应用重启服务。",
-      "copyButton": "复制命令",
-      "copyFailed": "复制失败，请手动复制上方命令。",
-      "details": "查看技术详情",
-      "protocols": "服务协议：{{actual}}；扩展要求：{{required}} 或更新的兼容协议。",
-      "version": "当前运行：bsk {{version}}",
-      "notificationMessage": "浏览器任务暂不可用。请在运行 bsk 浏览器服务的电脑上升级 bsk，并确认正在运行的服务也已更新。",
-      "toolbarTitle": "BrowserSkill：需要升级 bsk 浏览器服务",
-      "notificationButton": "查看升级步骤"
     }
   },
   "controlOverlay": {
     "status": "Agent 正在控制",
+    "statusFor": "{{agent}} 正在控制",
+    "unknownAgent": "未知 Agent",
     "interrupt": "中断",
-    "interrupting": "中断中…"
+    "interrupting": "中断中…",
+    "takeOver": "接管",
+    "takingOver": "正在停手…",
+    "manualStatus": "你正在操作",
+    "returnToAgent": "交还给助手"
   },
   "borrowConfirmation": {
     "title": "允许借用标签页？",
@@ -186,7 +154,7 @@
     "autoDeny": "{{count}} 秒后自动拒绝",
     "deny": "拒绝",
     "allow": "允许",
-    "notificationTitle": "BrowserSkill：Agent 请求借用标签页",
+    "notificationTitle": "Pagehand：Agent 请求借用标签页",
     "notificationBody": "请在浏览器中允许或拒绝对「{{tabTitle}}」的借用。"
   },
   "helpRequest": {
@@ -199,7 +167,7 @@
     "collapse": "折叠",
     "expand": "展开",
     "dragHandle": "拖动以移动",
-    "notificationTitle": "BrowserSkill：Agent 需要你的帮助"
+    "notificationTitle": "Pagehand：Agent 需要你的帮助"
   },
   "recordOverlay": {
     "recording": "正在录制你的操作",
@@ -281,8 +249,8 @@
     "partialLabel": "部分记录",
     "partialDescription": "本次审计从 {{time}} 开始。中途暂停的时间段未记录，具体位置见下方时间线。",
     "inputRedacted": "输入内容已隐藏",
-    "empty": "还没有任务记录。后续通过 BrowserSkill 执行的操作会显示在这里。",
-    "disconnected": "本地服务未连接。启动 BrowserSkill 本地服务后重试，已有记录仍保存在电脑上。",
+    "empty": "还没有任务记录。后续通过 Pagehand 执行的操作会显示在这里。",
+    "disconnected": "本地服务未连接。启动 Pagehand 本地服务后重试，已有记录仍保存在电脑上。",
     "unsupported": "当前本地服务尚不支持操作审计，请更新 bsk 后重试。",
     "requestFailed": "无法读取或保存审计记录。请检查本地存储，确认任务仍存在且未在执行后重试。",
     "privacyShort": "仅保存在本机，默认保留 30 天。输入内容已隐藏。",
@@ -329,7 +297,6 @@
       "press": "按键",
       "select": "选择选项",
       "hover": "悬停",
-      "drag": "拖动",
       "focus": "聚焦",
       "blur": "移开焦点",
       "scroll": "滚动",
@@ -376,7 +343,7 @@
     "disconnected": "等待浏览器连接后开启调试。",
     "emptyTitle": "从一个调试任务开始",
     "emptyHelp": "把网站地址和遇到的问题告诉 Agent，它会建立任务并开启采集。",
-    "prompt": "请使用 BrowserSkill 开启网站调试，在访问页面和复现问题前开始采集。记录请求、响应、Console 和页面上下文，结合证据分析问题。结束后停止采集，导出调试结果供我查看。",
+    "prompt": "请使用 Pagehand 开启网站调试，在访问页面和复现问题前开始采集。记录请求、响应、Console 和页面上下文，结合证据分析问题。结束后停止采集，导出调试结果供我查看。",
     "copyPrompt": "复制给 Agent 的指令",
     "copied": "已复制",
     "copyFailed": "复制失败，请重试。",
@@ -646,63 +613,5 @@
     "perfReason_capture_interrupted": "采集被中断",
     "perfReason_navigation_checkpoint_missing": "导航前的最终快照未采集到",
     "perfReason_browser_restarted": "浏览器重启，末尾采集可能缺失"
-  },
-  "video": {
-    "title": "视频录制",
-    "cardDesc": "将任务标签页录制为 MP4 视频",
-    "description": "录制一个已授权的任务标签页，无声音。切换标签页后仍录制原标签页。",
-    "remaining": "剩余 {{time}}",
-    "backgroundHint": "可以关闭弹窗，录制会继续。停止录制后任务仍会继续。",
-    "stop": "停止录制",
-    "interrupt": "停止任务操作",
-    "noTask": "手动录制需要运行中的任务和已授权标签页。也可以先复制上方提示词，让 Agent 从任务开始时录制。",
-    "task": "任务",
-    "tab": "固定录制标签页",
-    "chooseTask": "选择任务",
-    "chooseTab": "选择标签页",
-    "duration": "时长上限（1–600 秒）",
-    "quality": "画质",
-    "standard": "标准 · 1280 / 15 帧",
-    "clear": "清晰 · 1920 / 30 帧",
-    "start": "开始录制",
-    "copyPrompt": "复制给 Agent 的提示词",
-    "copied": "已复制",
-    "prompt": "请将我要求执行的浏览器任务录制为无声 MP4，时长上限 {{duration}} 秒，画质 {{quality}}。使用你当前浏览器工具或 CLI 提供的视频录制能力。先创建或复用本任务已授权的标签页，启动录制并确认录制已开始，再导航和执行任务操作。如果录制失败，继续执行无视频的任务前先告诉我。固定录制这个标签页。结束任务前先停止录制，并告诉我视频是否完整、有无达到上限或中断。保留视频，让我在扩展的“功能 → 视频录制”中预览和另存为。只导出到我指定的位置，未指定时先询问我。",
-    "recent": "最近录制（{{count}}）",
-    "partial": "录制中断 · 已保留可播放的部分视频",
-    "saved": "已保存",
-    "waitingForUser": "等待用户完成确认",
-    "unsaved": "录制完成，待保存",
-    "retention": "录制文件在当前浏览器保留 24 小时，请及时保存重要视频。",
-    "library": "最近录制",
-    "empty": "还没有录制视频。",
-    "playbackError": "当前浏览器无法播放该视频，仍可保存 MP4 文件。",
-    "save": "另存为 MP4…",
-    "delete": "删除",
-    "deleteConfirm": "删除浏览器中的这份录制？此操作无法撤销，已经保存的文件不受影响。",
-    "saveHint": "“另存为”保存到当前浏览器所在电脑。要保存到远程终端所在电脑，请使用 bsk video save --out。",
-    "state": {
-      "starting": "正在准备录制…",
-      "recording": "录制中",
-      "finalizing": "正在生成 MP4…",
-      "ready": "可预览",
-      "failed": "录制失败"
-    },
-    "reason": {
-      "user_stopped": "用户停止了录制",
-      "duration_limit": "已达到设定的时长上限",
-      "size_limit": "已达到 256 MB 文件上限",
-      "tab_closed": "录制标签页已关闭",
-      "session_ended": "任务结束或已释放此标签页",
-      "disconnected": "浏览器连接已断开",
-      "debugger_detached": "录制调试连接已断开",
-      "capture_failed": "页面画面采集中断",
-      "encoding_failed": "视频编码中断",
-      "storage_failed": "浏览器存储无法继续写入",
-      "browser_restarted": "浏览器或扩展重启后恢复的视频"
-    },
-    "agentHint": "开始任务前告诉 Agent 需要录制，它会自动启停录制。你可以在这里查看状态、预览和保存视频。",
-    "manual": "手动录制正在运行的任务",
-    "copyFailed": "复制提示词失败，请重试。"
   }
 }

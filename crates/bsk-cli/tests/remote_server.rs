@@ -178,9 +178,6 @@ async fn browser_capacity_does_not_block_renewal_or_replacement() {
     let (mut ws, _) = tokio_tungstenite::connect_async(server.request(&first, ORIGIN))
         .await
         .unwrap();
-    // HTTP upgrade completes before the server records the authenticated device.
-    // Establish the first owner before testing replacement at capacity.
-    handshake(&mut ws, "initial").await;
     // An authenticated socket stalled before the native handshake must also
     // be replaceable, without retaining a second device capacity slot.
     let (mut stalled, _) = tokio_tungstenite::connect_async(server.request(&first, ORIGIN))
@@ -217,31 +214,9 @@ async fn browser_capacity_does_not_block_renewal_or_replacement() {
         &store.authenticate(&renewed).unwrap().device_id,
     ]);
     closed(&mut replacement).await;
-    // The close frame precedes server cleanup and release of its capacity slot.
-    // Wait for that release, but do not hide authorization or transport errors.
-    let (mut ws, _) = tokio::time::timeout(Duration::from_secs(3), async {
-        loop {
-            match tokio_tungstenite::connect_async(server.request(&second, ORIGIN)).await {
-                Ok(connection) => break connection,
-                Err(tokio_tungstenite::tungstenite::Error::Http(response))
-                    if response.status() == 503 =>
-                {
-                    assert_eq!(response.headers()["retry-after"], "5");
-                    assert_eq!(
-                        serde_json::from_slice::<Value>(
-                            response.body().as_deref().unwrap_or_default()
-                        )
-                        .unwrap(),
-                        json!({"error": "connection_capacity_reached"})
-                    );
-                    tokio::time::sleep(Duration::from_millis(10)).await;
-                }
-                Err(error) => panic!("second browser connection failed: {error}"),
-            }
-        }
-    })
-    .await
-    .expect("revoked connection must release browser capacity");
+    let (mut ws, _) = tokio_tungstenite::connect_async(server.request(&second, ORIGIN))
+        .await
+        .unwrap();
     handshake(&mut ws, "second").await;
 }
 

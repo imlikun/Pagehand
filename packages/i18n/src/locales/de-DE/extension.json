@@ -1,32 +1,8 @@
 {
-  "cooperation": {
-    "yielding": "Agent wartet",
-    "label": "Gemeinsame Browsersteuerung",
-    "ready": "Agent ist bereit",
-    "acting": "Agent arbeitet",
-    "human": "Sie haben die Kontrolle",
-    "editing": "Sie bearbeiten die Seite",
-    "held": "Agent ist pausiert",
-    "syncing": "Agent synchronisiert",
-    "unavailable": "Seite nicht verfügbar",
-    "hold": "Agent pausieren",
-    "resume": "An Agent übergeben",
-    "stop": "Aufgabe stoppen",
-    "hints": {
-      "ready": "Sie können jederzeit übernehmen",
-      "acting": "Sie können jederzeit übernehmen",
-      "human": "Agent fährt fort, wenn Sie nicht mehr interagieren",
-      "editing": "Geben Sie danach an Agent zurück",
-      "held": "Geben Sie an Agent zurück, sobald Sie bereit sind",
-      "yielding": "Die aktuelle Aktion wird noch abgeschlossen",
-      "syncing": "Der aktuelle Seitenzustand wird gelesen",
-      "unavailable": "Agent hat die Interaktion angehalten"
-    }
-  },
   "popup": {
     "interactionCompatibilityWarning": "Mit einem älteren Daemon verbunden (Protokoll v{{cliProtocol}}). Aktualisieren Sie CLI und Daemon, um die Automatisierungseinstellungen vollständig zu unterstützen.",
     "brandCategory": "Browser-Automatisierung",
-    "brandName": "BrowserSkill",
+    "brandName": "Pagehand",
     "stateLabel": {
       "disconnected": "Getrennt",
       "connecting": "Verbindung wird hergestellt…",
@@ -35,8 +11,8 @@
       "disabled": "Verbindung aus"
     },
     "stateDetail": {
-      "disconnected": "Öffnen Sie BrowserSkill, um eine Verbindung herzustellen.",
-      "connecting": "Verbindung zu BrowserSkill wird hergestellt…",
+      "disconnected": "Öffnen Sie Pagehand, um eine Verbindung herzustellen.",
+      "connecting": "Verbindung zu Pagehand wird hergestellt…",
       "connected": "Bereit für Automatisierungsaufgaben.",
       "version_skew": "Die Protokollversionen unterscheiden sich. Bitte aktualisieren."
     },
@@ -47,7 +23,7 @@
       "version_skew": "Update verfügbar",
       "disabled": "Aus"
     },
-    "connectionToggleTitle": "BrowserSkill-Verbindung",
+    "connectionToggleTitle": "Pagehand-Verbindung",
     "controlHintsToggleTitle": "Steuerungshinweise",
     "controlHintsToggleHint": "Zeigt die Statusanzeige und das orangefarbene Leuchten, während der Agent eine Seite steuert.",
     "controlHintsInfoLabel": "Über Steuerungshinweise",
@@ -83,7 +59,7 @@
       "title": "Browsername",
       "placeholder": "z. B. Arbeitsprofil",
       "save": "Speichern",
-      "hint": "Verwende einen eindeutigen Namen, um deinem Agenten diesen Browser anzugeben. Beim Speichern verbindet sich BrowserSkill kurz neu.",
+      "hint": "Verwende einen eindeutigen Namen, um deinem Agenten diesen Browser anzugeben. Beim Speichern verbindet sich Pagehand kurz neu.",
       "busyHint": "Warte, bis die laufenden Browser-Aufgaben beendet sind, bevor du diesen Namen änderst.",
       "instanceIdError": "Wähle einen Namen, der nicht wie eine achtstellige hexadezimale Instanz-ID aussieht.",
       "edit": "Browser umbenennen",
@@ -100,7 +76,7 @@
       "copyButton": "Aufzeichnungsanweisungen kopieren",
       "copied": "Kopiert",
       "hintDisconnected": "Verfügbar nach dem Verbinden",
-      "promptTemplate": "Verwende die `bsk`-CLI von BrowserSkill, um die Browseraktionen aufzuzeichnen, die ich gleich vorführe.\n\nSchritte:\n1. Führe aus: {{command}}\n2. Sobald du bestätigst, dass es gestartet ist, arbeite ich selbst im geöffneten Fenster.\n3. Nachdem ich auf Fertig geklickt habe, lies das geschriebene `./trace`-Paket (`trace.json` + `states/`) und fasse zusammen, was ich getan habe."
+      "promptTemplate": "Verwende die `bsk`-CLI von Pagehand, um die Browseraktionen aufzuzeichnen, die ich gleich vorführe.\n\nSchritte:\n1. Führe aus: {{command}}\n2. Sobald du bestätigst, dass es gestartet ist, arbeite ich selbst im geöffneten Fenster.\n3. Nachdem ich auf Fertig geklickt habe, lies das geschriebene `./trace`-Paket (`trace.json` + `states/`) und fasse zusammen, was ich getan habe."
     },
     "interaction": {
       "title": "Automatisierungseinstellungen",
@@ -121,13 +97,13 @@
     "remoteError": "Kopplung nicht abgeschlossen. Prüfen Sie die Serververbindung oder versuchen Sie einen neuen Kopplungslink.",
     "remoteNeedsAttention": "Erfordert Aufmerksamkeit",
     "remoteUnknown": "Verbindungseinstellungen nicht verfügbar",
-    "remoteStorageError": "Verbindungseinstellungen konnten nicht gelesen werden. BrowserSkill versucht es erneut. Sie können auch explizit den lokalen Daemon auswählen, um dies zu beheben.",
+    "remoteStorageError": "Verbindungseinstellungen konnten nicht gelesen werden. Pagehand versucht es erneut. Sie können auch explizit den lokalen Daemon auswählen, um dies zu beheben.",
     "remoteExpires": "Autorisierung läuft ab: {{date}}",
     "remoteRenewing": "Browser-Autorisierung wird erneuert…",
-    "remoteRenewalFailed": "Die Erneuerung konnte den Dienst nicht erreichen oder nicht erfolgreich abgeschlossen werden. BrowserSkill versucht es erneut; die aktuelle Autorisierung bleibt bis zum Ablauf nutzbar.",
+    "remoteRenewalFailed": "Die Erneuerung konnte den Dienst nicht erreichen oder nicht erfolgreich abgeschlossen werden. Pagehand versucht es erneut; die aktuelle Autorisierung bleibt bis zum Ablauf nutzbar.",
     "remoteRejected": "Der Server hat die Autorisierung abgelehnt. Prüfen Sie den Server oder verwenden Sie einen neuen Kopplungslink.",
     "remoteExpired": "Die Autorisierung ist abgelaufen. Verwenden Sie einen neuen Kopplungslink, um sich erneut zu verbinden.",
-    "remoteUnconfirmed": "Die zuletzt bestätigte Autorisierung ist abgelaufen, eine Erneuerung könnte jedoch erfolgreich gewesen sein. BrowserSkill wiederholt die ausstehende Erneuerung; prüfen Sie den Server, falls dies weiterhin auftritt.",
+    "remoteUnconfirmed": "Die zuletzt bestätigte Autorisierung ist abgelaufen, eine Erneuerung könnte jedoch erfolgreich gewesen sein. Pagehand wiederholt die ausstehende Erneuerung; prüfen Sie den Server, falls dies weiterhin auftritt.",
     "connectionSettings": "Verbindungseinstellungen",
     "connectionMode": "Verbindungsmodus",
     "connectionLocal": "Lokal",
@@ -154,27 +130,15 @@
       "unavailableHint": "Verbinden Sie dieses Browserprofil mit bsk, um die Anweisungen zu kopieren.",
       "copyButton": "Anweisungen kopieren",
       "copyFailed": "Die Anweisungen konnten nicht kopiert werden. Bitte versuchen Sie es erneut.",
-      "promptTemplate": "Nutze für diese Aufgabe BrowserSkill im Browser {{name}} (Instanz-ID: {{instanceId}}). Starte jede neue Sitzung für diese Aufgabe über die passende Schnittstelle:\nCLI: {{command}}\nDeepSeek Harness: {{toolCall}}\nNutze in DeepSeek Harness den Tool-Aufruf. Führe den CLI-Befehl nicht zusätzlich aus.\nWenn diese Instanz nicht verbunden ist, halte an und bitte mich, dieses Profil wieder zu verbinden. Lasse --browser / browser nicht weg und wechsle nicht zu einer anderen Instanz.",
+      "promptTemplate": "Nutze für diese Aufgabe Pagehand im Browser {{name}} (Instanz-ID: {{instanceId}}). Starte jede neue Sitzung für diese Aufgabe über die passende Schnittstelle:\nCLI: {{command}}\nDeepSeek Harness: {{toolCall}}\nNutze in DeepSeek Harness den Tool-Aufruf. Führe den CLI-Befehl nicht zusätzlich aus.\nWenn diese Instanz nicht verbunden ist, halte an und bitte mich, dieses Profil wieder zu verbinden. Lasse --browser / browser nicht weg und wechsle nicht zu einer anderen Instanz.",
       "title": "Aktueller Browser",
       "unnamed": "Unbenannter Browser"
-    },
-    "daemonUpgrade": {
-      "title": "bsk-Browserdienst aktualisieren",
-      "description": "Der laufende bsk-Dienst (Daemon) ist zu alt. Browseraufgaben können erst nach seiner Aktualisierung ausgeführt werden.",
-      "runCommand": "Öffnen Sie auf dem Computer, auf dem der Dienst läuft, ein Terminal und führen Sie Folgendes aus:",
-      "restart": "Falls dieser Hinweis nach der Aktualisierung weiterhin erscheint, starten Sie den Dienst über das Terminal oder die Host-Anwendung neu, die ihn gestartet hat.",
-      "copyButton": "Befehl kopieren",
-      "copyFailed": "Kopieren fehlgeschlagen. Kopieren Sie den obigen Befehl manuell.",
-      "details": "Technische Details",
-      "protocols": "Dienstprotokoll: {{actual}}. Die Erweiterung benötigt {{required}} oder ein neueres kompatibles Protokoll.",
-      "version": "Aktuell ausgeführt: bsk {{version}}",
-      "notificationMessage": "Browseraufgaben sind nicht verfügbar. Aktualisieren Sie bsk auf dem Computer, auf dem der Browserdienst läuft, und stellen Sie sicher, dass auch der laufende Dienst aktualisiert wurde.",
-      "toolbarTitle": "BrowserSkill: bsk-Browserdienst aktualisieren",
-      "notificationButton": "Update-Anleitung anzeigen"
     }
   },
   "controlOverlay": {
     "status": "Agent steuert",
+    "statusFor": "{{agent}} steuert",
+    "unknownAgent": "Unbekannter Agent",
     "interrupt": "Unterbrechen",
     "interrupting": "Wird unterbrochen…"
   },
@@ -186,7 +150,7 @@
     "autoDeny": "Anfrage läuft in {{count}} s ab",
     "deny": "Ablehnen",
     "allow": "Erlauben",
-    "notificationTitle": "BrowserSkill: Agent möchte einen Tab ausleihen",
+    "notificationTitle": "Pagehand: Agent möchte einen Tab ausleihen",
     "notificationBody": "Genehmigen oder lehnen Sie die Ausleihe von „{{tabTitle}}“ in Ihrem Browser ab."
   },
   "helpRequest": {
@@ -199,7 +163,7 @@
     "collapse": "Einklappen",
     "expand": "Ausklappen",
     "dragHandle": "Zum Verschieben ziehen",
-    "notificationTitle": "BrowserSkill: Agent benötigt Ihre Hilfe"
+    "notificationTitle": "Pagehand: Agent benötigt Ihre Hilfe"
   },
   "recordOverlay": {
     "recording": "Ihre Aktionen werden aufgezeichnet",
@@ -281,8 +245,8 @@
     "partialLabel": "Teilweiser Verlauf",
     "partialDescription": "Die Aufzeichnung begann um {{time}}. Pausierte Zeiträume wurden nicht aufgezeichnet; siehe die Zeitleiste unten.",
     "inputRedacted": "Eingabeinhalt ausgeblendet",
-    "empty": "Noch keine Aufgaben aufgezeichnet. Künftige BrowserSkill-Vorgänge werden hier angezeigt.",
-    "disconnected": "Der lokale Dienst ist getrennt. Starten Sie den BrowserSkill-Dienst und versuchen Sie es erneut. Der vorhandene Verlauf bleibt auf Ihrem Computer.",
+    "empty": "Noch keine Aufgaben aufgezeichnet. Künftige Pagehand-Vorgänge werden hier angezeigt.",
+    "disconnected": "Der lokale Dienst ist getrennt. Starten Sie den Pagehand-Dienst und versuchen Sie es erneut. Der vorhandene Verlauf bleibt auf Ihrem Computer.",
     "unsupported": "Dieser lokale Dienst unterstützt kein Vorgangsprotokoll. Aktualisieren Sie bsk und versuchen Sie es erneut.",
     "requestFailed": "Der Prüfverlauf konnte nicht gelesen oder gespeichert werden. Prüfen Sie den lokalen Speicher und die Verfügbarkeit der Aufgabe, oder versuchen Sie es nach Abschluss der Aufgabe erneut.",
     "privacyShort": "30 Tage lokal gespeichert. Eingabeinhalt ist ausgeblendet.",
@@ -329,7 +293,6 @@
       "press": "Taste drücken",
       "select": "Option auswählen",
       "hover": "Hover",
-      "drag": "Ziehen",
       "focus": "Fokussieren",
       "blur": "Fokus entfernen",
       "scroll": "Scrollen",
@@ -376,7 +339,7 @@
     "disconnected": "Verbinden Sie den Browser, um das Debugging zu starten.",
     "emptyTitle": "Mit einer Debugging-Aufgabe beginnen",
     "emptyHelp": "Nennen Sie Ihrem Agenten die Website und das Problem. Er kann eine Aufgabe erstellen und die Aufzeichnung starten.",
-    "prompt": "Nutze das Website-Debugging von BrowserSkill. Starte die Aufzeichnung, bevor du die Seite aufrufst und das Problem reproduzierst. Zeichne Anfragen, Antworten, Konsole und Seitenkontext auf und untersuche das Problem anhand dieser Belege. Beende die Aufzeichnung und exportiere die Ergebnisse, damit ich sie prüfen kann.",
+    "prompt": "Nutze das Website-Debugging von Pagehand. Starte die Aufzeichnung, bevor du die Seite aufrufst und das Problem reproduzierst. Zeichne Anfragen, Antworten, Konsole und Seitenkontext auf und untersuche das Problem anhand dieser Belege. Beende die Aufzeichnung und exportiere die Ergebnisse, damit ich sie prüfen kann.",
     "copyPrompt": "Agent-Prompt kopieren",
     "copied": "Kopiert",
     "copyFailed": "Kopieren fehlgeschlagen. Versuchen Sie es erneut.",
@@ -646,63 +609,5 @@
     "perfReason_capture_interrupted": "Aufzeichnung unterbrochen",
     "perfReason_navigation_checkpoint_missing": "Letzte Momentaufnahme vor der Navigation fehlt",
     "perfReason_browser_restarted": "Browser neu gestartet; abschließende Aktualisierungen fehlen möglicherweise"
-  },
-  "video": {
-    "title": "Video recording",
-    "cardDesc": "Record a task tab as an MP4 video",
-    "description": "Record one authorized task tab. MP4, no audio. The recording stays on this tab when you switch tabs.",
-    "remaining": "{{time}} remaining",
-    "backgroundHint": "You can close this popup. Stopping the video keeps the task running.",
-    "stop": "Stop recording",
-    "interrupt": "Stop task actions",
-    "noTask": "Manual recording needs a running task and an authorized tab. You can copy the agent prompt above before starting a task.",
-    "task": "Task",
-    "tab": "Fixed tab",
-    "chooseTask": "Choose a task",
-    "chooseTab": "Choose a tab",
-    "duration": "Limit (1–600 seconds)",
-    "quality": "Quality",
-    "standard": "Standard · 1280 / 15 fps",
-    "clear": "Clear · 1920 / 30 fps",
-    "start": "Start recording",
-    "copyPrompt": "Copy agent prompt",
-    "copied": "Copied",
-    "prompt": "Please record the browser task I request as a silent MP4, with a {{duration}}-second limit and {{quality}} quality. Use the video controls provided by your browser tools or CLI. Create or reuse this task’s authorized tab, start recording and confirm it is active before navigation or task operations. If recording fails, tell me before proceeding without video. Keep the recorded tab fixed. Stop recording before ending the task, and tell me whether the video is complete or limited/interrupted. Keep it for preview and Save As in the extension’s Features → Video recording. Export only to a destination I specify; ask where if needed.",
-    "recent": "Recent recordings ({{count}})",
-    "partial": "Partial recording — preserved video is available",
-    "saved": "Saved",
-    "waitingForUser": "Waiting for user confirmation",
-    "unsaved": "Recording complete · waiting to save",
-    "retention": "Recordings stay in this browser for 24 hours. Save important videos before they expire.",
-    "library": "Recent recordings",
-    "empty": "No recent recordings.",
-    "playbackError": "This browser could not play the video. You can still save the MP4.",
-    "save": "Save MP4 as…",
-    "delete": "Delete",
-    "deleteConfirm": "Delete this browser copy? This cannot be undone. Saved files will remain.",
-    "saveHint": "Save As writes to this browser’s computer. To save on a remote terminal’s computer, use bsk video save --out.",
-    "state": {
-      "starting": "Preparing recording…",
-      "recording": "Recording",
-      "finalizing": "Finishing MP4…",
-      "ready": "Ready",
-      "failed": "Recording failed"
-    },
-    "reason": {
-      "user_stopped": "Stopped by user",
-      "duration_limit": "Reached the selected duration limit",
-      "size_limit": "Reached the 256 MB file limit",
-      "tab_closed": "The recorded tab was closed",
-      "session_ended": "The task ended or released this tab",
-      "disconnected": "The browser connection ended",
-      "debugger_detached": "The recording connection was detached",
-      "capture_failed": "Page capture was interrupted",
-      "encoding_failed": "Video encoding was interrupted",
-      "storage_failed": "Browser storage could not continue",
-      "browser_restarted": "Recovered after the browser or extension restarted"
-    },
-    "agentHint": "Tell your agent to record before starting the task. It will start and stop recording for you; preview and save the result here.",
-    "manual": "Record a running task manually",
-    "copyFailed": "Could not copy the prompt. Please try again."
   }
 }

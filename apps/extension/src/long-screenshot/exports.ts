@@ -5,7 +5,7 @@ import type {
   ScreenshotReleaseParams,
   ScreenshotReleaseResult,
 } from "@/transport/types";
-import { removeTiledScreenshot, screenshotRoot } from "./tiles";
+import { removeTiledScreenshot } from "./tiles";
 
 export const SCREENSHOT_CHUNK_BYTES = 256 * 1024;
 const EXPORT_IDLE_MS = 10 * 60_000;
@@ -38,9 +38,10 @@ export class ScreenshotExports {
   }
 
   private async removeOrphans() {
+    const root = await navigator.storage.getDirectory();
     let directory: FileSystemDirectoryHandle;
     try {
-      directory = await screenshotRoot();
+      directory = await root.getDirectoryHandle("long-screenshots");
     } catch (error) {
       if (error instanceof DOMException && error.name === "NotFoundError") return;
       throw error;

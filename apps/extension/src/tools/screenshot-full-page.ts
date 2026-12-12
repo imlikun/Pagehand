@@ -1,5 +1,4 @@
 import { i18n } from "@browser-skill/i18n";
-import { type ScreencastLease, screencasts } from "@/browser-driver/screencast-coordinator";
 import { CAPTURE_SUPPRESS, type CaptureSuppressPhase } from "@/lib/capture-suppress-bridge";
 import { capturePage } from "@/long-screenshot/capture";
 import type { ScreenshotExports } from "@/long-screenshot/exports";
@@ -157,11 +156,16 @@ export async function handleFullPageScreenshot(
   const writer = new TileWriter(id, new URL(target.url).hostname);
   let retained = false;
   let rendering = false;
-  let renderingLease: ScreencastLease | undefined;
+  let renderingEvents: { dispose(): void } | undefined;
   const stopRendering = async () => {
     if (!rendering) return;
     rendering = false;
-    await renderingLease?.release().catch(() => {});
+    renderingEvents?.dispose();
+    // Cleanup must never attach to a replacement debugger connection.
+    if (deps.cdp.getAttachmentId?.(target.tabId) !== attachmentId) return;
+    await waitForReply(deps.cdp.send(target.tabId, "Page.stopScreencast"), undefined, 1000).catch(
+      () => {},
+    );
   };
   let phase = "preparing";
   let frames = 0;
@@ -186,13 +190,26 @@ export async function handleFullPageScreenshot(
       // Its pixels are unused; each tile still comes from captureScreenshot.
       checkOwnership();
       rendering = true;
-      renderingLease = await screencasts(deps.cdp).acquire(
-        target.tabId,
-        {
+      renderingEvents = deps.cdp.onEvent?.((source, method, params) => {
+        if (
+          source.tabId !== target.tabId ||
+          source.sessionId ||
+          method !== "Page.screencastFrame" ||
+          deps.cdp.getAttachmentId?.(target.tabId) !== attachmentId
+        )
+          return;
+        const frame = params as { sessionId: number };
+        void deps.cdp
+          .send(target.tabId, "Page.screencastFrameAck", { sessionId: frame.sessionId })
+          .catch(() => {});
+      });
+      if (!renderingEvents) throw new ScreenshotError("captureFailed");
+      await waitForReply(
+        deps.cdp.send(target.tabId, "Page.startScreencast", {
           format: "png",
           maxWidth: 32,
           maxHeight: 32,
-        },
+        }),
         controller.signal,
       );
     };
@@ -206,10 +223,7 @@ export async function handleFullPageScreenshot(
         await capturePage({
           page: (command) => {
             if (command.action !== "finish") phase = `page ${command.action}`;
-            const run = () => client.page(command);
-            return command.action !== "finish" && deps.cdp.runBrowserMutation
-              ? deps.cdp.runBrowserMutation(run)
-              : run();
+            return client.page(command);
           },
           signal: controller.signal,
           screenshot: async () => {

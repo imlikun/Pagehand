@@ -10,7 +10,6 @@ import { BrowserProfile } from "./browser-profile";
 import { ConnectionSettings } from "./connection-settings";
 import { ConnectionStatusIndicator } from "./connection-status-indicator";
 import { CurrentTasks } from "./current-tasks";
-import { DaemonUpgradeNotice } from "./daemon-upgrade-notice";
 import { DebugPanel } from "./debug-panel";
 import { POPUP_FEATURES, type PopupView } from "./features";
 import { InteractionSettings } from "./interaction-settings";
@@ -19,7 +18,6 @@ import { SettingInfo } from "./setting-info";
 import { Switch } from "./switch";
 import { type PopupStatusState, useConnectionState } from "./use-connection-state";
 import { useControlHintsHidden } from "./use-control-hints-hidden";
-import { VideoPanel } from "./video-panel";
 
 const STATE_LABEL_KEYS = {
   disconnected: "popup.stateLabel.disconnected",
@@ -79,13 +77,7 @@ export function App() {
   const isSkewed = statusState === "version_skew";
   const isDisconnected = statusState === "disconnected";
   const connectionLive = statusState === "connected" || isSkewed;
-  const daemonUpgrade =
-    snapshot.connectionEnabled &&
-    snapshot.state !== "connected" &&
-    snapshot.state !== "version_skew"
-      ? snapshot.daemonUpgradeRequired
-      : null;
-  const daemonVersion = snapshot.handshake?.version ?? daemonUpgrade?.daemonVersion ?? "—";
+  const daemonVersion = snapshot.handshake?.version ?? "—";
   const daemonProtocol = snapshot.handshake?.protocol_version ?? "—";
   const interactionProtocolOrder = compareProtocol(daemonProtocol, "1.3");
   const legacyInteraction = interactionProtocolOrder !== null && interactionProtocolOrder < 0;
@@ -123,19 +115,17 @@ export function App() {
   };
 
   const headerTitle =
-    view === "video"
-      ? t("video.title")
-      : view === "features"
-        ? t("popup.launcher.title")
-        : view === "debug"
-          ? t("debug.title")
-          : view === "record"
-            ? t("popup.record.sectionTitle")
-            : view === "long-screenshot"
-              ? t("longScreenshot.title")
-              : view === "audit"
-                ? t("audit.title")
-                : t("popup.brandName");
+    view === "features"
+      ? t("popup.launcher.title")
+      : view === "debug"
+        ? t("debug.title")
+        : view === "record"
+          ? t("popup.record.sectionTitle")
+          : view === "long-screenshot"
+            ? t("longScreenshot.title")
+            : view === "audit"
+              ? t("audit.title")
+              : t("popup.brandName");
 
   return (
     <main
@@ -190,10 +180,6 @@ export function App() {
           </Button>
         )}
       </header>
-
-      {daemonUpgrade && <DaemonUpgradeNotice upgrade={daemonUpgrade} error={snapshot.lastError} />}
-
-      {view === "video" && <VideoPanel />}
 
       {view === "main" && (
         <>
@@ -254,7 +240,7 @@ export function App() {
             />
             <ConnectionSettings
               connectionEnabled={snapshot.connectionEnabled}
-              disconnected={isDisconnected && !snapshot.lastError && !daemonUpgrade}
+              disconnected={isDisconnected && !snapshot.lastError}
             />
           </section>
 
@@ -287,7 +273,7 @@ export function App() {
 
           <CurrentTasks enabled={connectionLive} />
 
-          {snapshot.lastError && !daemonUpgrade && (
+          {snapshot.lastError && (
             <div
               className="rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs leading-snug text-destructive"
               data-slot="popup-error"

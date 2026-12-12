@@ -1,6 +1,5 @@
 import { mkdir, realpath, stat, writeFile } from "node:fs/promises";
-import { isAbsolute, join, relative, sep } from "node:path";
-import { pathToFileURL } from "node:url";
+import { join, relative, sep } from "node:path";
 
 import { casesDirectory, evalDirectory } from "./paths.mjs";
 
@@ -17,10 +16,9 @@ async function exists(path) {
 }
 
 async function moduleSpecifier(fromDirectory, target) {
-  const targetPath = await realpath(target);
-  const relativePath = relative(await realpath(fromDirectory), targetPath);
-  if (isAbsolute(relativePath)) return pathToFileURL(targetPath).href;
-  const path = relativePath.split(sep).map(encodeURIComponent).join("/");
+  const path = relative(await realpath(fromDirectory), await realpath(target))
+    .split(sep)
+    .join("/");
   return path.startsWith(".") ? path : `./${path}`;
 }
 

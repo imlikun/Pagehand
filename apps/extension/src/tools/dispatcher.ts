@@ -1,7 +1,7 @@
-import type { CooperationController } from "@/cooperation/controller";
 import type { DebugManager, DebugTicket } from "@/debug/manager";
 import type { DebugParams } from "@/debug/types";
 import type { InteractionPreferenceStore } from "@/lib/interaction-preferences";
+import { isLoginRequest } from "@/lib/login-assist";
 import { OVERLAY_AUTOMATION_BYPASS } from "@/lib/overlay-bridge";
 import { ScreenshotExports } from "@/long-screenshot/exports";
 import type { SessionManager } from "@/session-manager/manager";
@@ -12,10 +12,8 @@ import type {
   ClickParams,
   ConsoleParams,
   DownloadParams,
-  DragParams,
   EmulateParams,
   EvaluateParams,
-  ExtractParams,
   FillParams,
   FocusParams,
   GetHtmlParams,
@@ -44,25 +42,18 @@ import type {
   SelectParams,
   SnapshotParams,
   UploadParams,
-  WaitForElementParams,
   WaitForNavigationParams,
   WheelParams,
 } from "@/transport/types";
 import { isRequestFrame } from "@/transport/types";
-import { videoError } from "@/video/errors";
-import type { VideoManager } from "@/video/manager";
-import type { VideoParams } from "@/video/types";
 import { auditContext } from "./audit-context";
 import { prepareBackgroundExecution } from "./background-execution";
 import { handleConsole } from "./console";
 import { handleDebug } from "./debug";
-import { handleDialog } from "./dialog-control";
 import { handleDownload } from "./download";
-import { handleDrag } from "./drag";
 import { type EmulateCdpRunner, handleEmulate } from "./emulate";
 import { classifyCdpError } from "./errors";
 import { handleEvaluate } from "./evaluate";
-import { handleExtract } from "./extract";
 import { handleRequestHelp } from "./human-loop";
 import {
   handleBlur,
@@ -73,6 +64,7 @@ import {
   handlePress,
   handleSelect,
 } from "./interaction";
+import { handleLoginAssist } from "./login-assist";
 import {
   handleNavigate,
   handleNavigateBack,
@@ -93,6 +85,7 @@ import {
   handleRecordAwait,
   handleRecordStart,
   handleRecordStop,
+  isRecordingSession,
   type RecordRuntimeDeps,
 } from "./record";
 import { handleFullPageScreenshot } from "./screenshot-full-page";
@@ -121,7 +114,7 @@ import {
   type TabSelectParams,
 } from "./tabs";
 import { handleUpload } from "./upload";
-import { handleWaitForElement, handleWaitForNavigation } from "./waits";
+import { handleWaitForNavigation } from "./waits";
 import { handleWheel } from "./wheel";
 import { handleWindowResize, type WindowResizeParams } from "./window";
 
@@ -144,8 +137,6 @@ interface HoverLatchScope {
 }
 
 export interface DispatcherDeps {
-  cooperation?: CooperationController;
-  video?: VideoManager;
   debug?: DebugManager;
   transport: Transport;
   sessions: SessionManager;
@@ -162,6 +153,7 @@ export interface DispatcherDeps {
   onBrowserControlResumed?: (sessionId: string) => void;
   /** Invoked after a tab is explicitly claimed so its overlay can be refreshed immediately. */
   onAgentTabClaimed?: (tabId: number, windowId: number) => void;
+  removeNativeTabMarker?: (tabId: number) => Promise<void>;
   /** User approval for `tool.tab_borrow` (overlay in content script). */
   approveBorrow?: BorrowConfirmationApprover;
   interactionPreferences?: InteractionPreferenceStore;
@@ -170,7 +162,7 @@ export interface DispatcherDeps {
 }
 
 /** Tools whose page input can make the page open another tab or window. */
-const OPENS_TABS = new Set(["tool.click", "tool.press", "tool.drag"]);
+const OPENS_TABS = new Set(["tool.click", "tool.press"]);
 
 /**
  * Routes RPC requests pushed by the daemon over the Transport to the
@@ -189,7 +181,6 @@ const OPENS_TABS = new Set(["tool.click", "tool.press", "tool.drag"]);
  * takes the fast path.
  */
 export class ToolDispatcher {
-  private readonly video?: VideoManager;
   private readonly debug?: DebugManager;
   private readonly transport: Transport;
   private readonly sessions: SessionManager;
@@ -197,22 +188,22 @@ export class ToolDispatcher {
   private readonly cdp?: DispatcherCdpRunner;
   private readonly recording?: RecordRuntimeDeps;
   private readonly onSessionsChanged?: () => void;
-  private readonly cooperation?: CooperationController;
   private readonly onBrowserControlResumed?: (sessionId: string) => void;
   private readonly onAgentTabClaimed?: (tabId: number, windowId: number) => void;
+  private readonly removeNativeTabMarker?: (tabId: number) => Promise<void>;
   private readonly approveBorrow?: BorrowConfirmationApprover;
   private readonly interactionPreferences?: InteractionPreferenceStore;
   private readonly helpNotificationCopy?: () => { title: string; body: string };
   private subscription: { dispose(): void } | null = null;
   private readonly hoverBypassTabs = new Map<number, string>();
   private readonly hoverLatches = new Map<number, HoverLatch>();
-  private readonly activeDialogOperations = new Map<
-    string,
-    { request: RequestFrame; operationId: string }
-  >();
-  private dialogSubscription: { dispose(): void } | null = null;
   private pendingSessionStarts = 0;
   private idleOperationInProgress = false;
+  private readonly manualControl = new Map<string, "pausing" | "held" | "needs_observation">();
+  private readonly sessionOperations = new Map<
+    string,
+    { sessionId: string; settled: Promise<void>; login: boolean }
+  >();
   /**
    * Per-rpc-id `AbortController` registry. Populated inside
    * [`dispatch`] before we await the tool handler and torn down in
@@ -220,11 +211,8 @@ export class ToolDispatcher {
    * controllers. Made public for tests.
    */
   readonly inflightAbortControllers = new Map<string, AbortController>();
-  private readonly requestSessions = new Map<string, string>();
 
   constructor(deps: DispatcherDeps) {
-    this.cooperation = deps.cooperation;
-    this.video = deps.video;
     this.debug = deps.debug;
     this.transport = deps.transport;
     this.sessions = deps.sessions;
@@ -234,6 +222,7 @@ export class ToolDispatcher {
     this.onSessionsChanged = deps.onSessionsChanged;
     this.onBrowserControlResumed = deps.onBrowserControlResumed;
     this.onAgentTabClaimed = deps.onAgentTabClaimed;
+    this.removeNativeTabMarker = deps.removeNativeTabMarker;
     this.approveBorrow = deps.approveBorrow;
     this.interactionPreferences = deps.interactionPreferences;
     this.helpNotificationCopy = deps.helpNotificationCopy;
@@ -241,38 +230,45 @@ export class ToolDispatcher {
 
   start(): void {
     if (this.subscription) return;
-    this.dialogSubscription =
-      this.cdp?.onDialogChanged?.((tabId, dialog, reason) => {
-        const sessionId = this.sessions.findControllingSession(tabId);
-        if (!sessionId) return;
-        const active = this.activeDialogOperations.get(sessionId);
-        if (reason === "decision_timeout" && active)
-          this.inflightAbortControllers.get(active.request.id)?.abort();
-        // Dismissing one dialog can synchronously resume page code that opens
-        // another. Keep rejecting the chain until the original handler settles.
-        if (
-          dialog &&
-          active &&
-          this.inflightAbortControllers.get(active.request.id)?.signal.aborted
-        )
-          void this.cdp?.resolveDialog?.(dialog.id, false).catch(() => {});
-        try {
-          this.transport.send({
-            event: "dialog.changed",
-            payload: {
-              session_id: sessionId,
-              tab_id: tabId,
-              dialog,
-              ...(active ? { operation_id: active.operationId } : {}),
-            },
-          });
-        } catch {
-          /* Disconnect invalidates the daemon's operation, never replay it. */
-        }
-      }) ?? null;
     this.subscription = this.transport.onMessage((msg) => {
       void this.dispatch(msg);
     });
+  }
+
+  async holdForUser(sessionId: string): Promise<boolean> {
+    const session = this.sessions.get(sessionId);
+    const state = this.manualControl.get(sessionId);
+    if (!session || state === "pausing" || state === "held") return false;
+    this.manualControl.set(sessionId, "pausing");
+    const pending: Promise<void>[] = [];
+    for (const [id, operation] of this.sessionOperations) {
+      if (operation.sessionId !== sessionId) continue;
+      this.inflightAbortControllers.get(id)?.abort();
+      pending.push(operation.settled);
+    }
+    await Promise.all(pending);
+    await this.debug?.stopForManualControl(sessionId);
+    await this.releaseHoverLatch(sessionId);
+    if (
+      this.sessions.get(sessionId) !== session ||
+      this.manualControl.get(sessionId) !== "pausing"
+    ) {
+      return false;
+    }
+    this.manualControl.set(sessionId, "held");
+    return true;
+  }
+
+  returnToAgent(sessionId: string): boolean {
+    const session = this.sessions.get(sessionId);
+    if (!session || this.manualControl.get(sessionId) !== "held") return false;
+    session.refStore.clear();
+    this.manualControl.set(sessionId, "needs_observation");
+    return true;
+  }
+
+  clearManualControl(sessionId: string): void {
+    this.manualControl.delete(sessionId);
   }
 
   /**
@@ -304,11 +300,6 @@ export class ToolDispatcher {
     this.subscription = null;
     // Trip every outstanding controller so dependent waits unblock
     // before the dispatcher is GC'd.
-    this.dialogSubscription?.dispose();
-    this.dialogSubscription = null;
-    for (const active of this.activeDialogOperations.values())
-      this.dismissOperationDialogs(active.request);
-    this.activeDialogOperations.clear();
     for (const ac of this.inflightAbortControllers.values()) {
       try {
         ac.abort();
@@ -317,17 +308,10 @@ export class ToolDispatcher {
       }
     }
     this.inflightAbortControllers.clear();
-    this.requestSessions.clear();
+    this.manualControl.clear();
     const exports = this.screenshotExports;
     this.screenshotExports = new ScreenshotExports((id) => this.sessions.has(id));
     void exports.dispose();
-  }
-
-  /** Revoke in-flight work locally; do not wait for the daemon's round trip. */
-  cancelSession(sessionId: string): void {
-    for (const [rpcId, owner] of this.requestSessions) {
-      if (owner === sessionId) this.inflightAbortControllers.get(rpcId)?.abort();
-    }
   }
 
   private async dispatch(msg: ProtocolFrame): Promise<void> {
@@ -342,15 +326,11 @@ export class ToolDispatcher {
       const target = typeof params.rpc_id === "string" ? params.rpc_id : "";
       const ac = target ? this.inflightAbortControllers.get(target) : undefined;
       if (ac) {
-        const active = [...this.activeDialogOperations.values()].find(
-          (item) => item.request.id === target,
-        );
         try {
           ac.abort();
         } catch (err) {
           console.warn("[bsk dispatcher] AbortController.abort() threw", err);
         }
-        if (active) this.dismissOperationDialogs(active.request);
       }
       const reply: ResponseFrame = {
         id: req.id,
@@ -369,10 +349,11 @@ export class ToolDispatcher {
     if (startsSession) this.pendingSessionStarts += 1;
     const ac = new AbortController();
     this.inflightAbortControllers.set(req.id, ac);
-    const operationParams = req.params as
-      | { session_id?: string; _operation_id?: string }
-      | undefined;
-    if (operationParams?.session_id) this.requestSessions.set(req.id, operationParams.session_id);
+    const taskId = (req.params as { session_id?: string } | undefined)?.session_id;
+    const manualState = taskId ? this.manualControl.get(taskId) : undefined;
+    const login =
+      req.method === "tool.request_help" && isLoginRequest(req.params as RequestHelpParams);
+    let settleOperation: (() => void) | undefined;
     let body: ResponseFrame;
     let startedSession: string | null = null;
     let debugTicket: DebugTicket | undefined;
@@ -380,85 +361,94 @@ export class ToolDispatcher {
       if (startsSession && this.idleOperationInProgress) {
         throw new Error("Browser settings are updating; retry session start.");
       }
-      const dialogControl = req.method.startsWith("tool.dialog_");
-      const blocked = operationParams?.session_id
-        ? this.pendingForSession(operationParams.session_id)
-        : undefined;
-      const stopsSession = req.method === "tool.session_stop";
-      if (!dialogControl && !stopsSession && blocked) {
-        body = {
-          id: req.id,
-          error: {
-            code: "dialog_pending",
-            message:
-              "Resolve the pending dialog before starting another action; this action was not dispatched",
-            data: { dispatched: false, dialog: blocked, session_id: operationParams?.session_id },
-          },
-        };
-      } else if (
-        operationParams?.session_id &&
-        operationParams._operation_id &&
-        this.activeDialogOperations.has(operationParams.session_id)
-      ) {
-        // A daemon cleanup deadline can expire before Chrome releases the
-        // original call. Do not replace the owner of its dialog cleanup.
-        body = {
-          id: req.id,
-          error: {
-            code: "cdp_failed",
-            message: "Previous operation is still settling; this action was not dispatched",
-            data: { dispatched: false },
-          },
-        };
-      } else {
-        if (operationParams?.session_id && operationParams._operation_id) {
-          this.activeDialogOperations.set(operationParams.session_id, {
-            request: req,
-            operationId: operationParams._operation_id,
-          });
-        }
-        const sessionId = sessionIdForBrowserControlMethod(req);
-        if (sessionId) this.onBrowserControlResumed?.(sessionId);
-        // Best-effort context must never prevent the requested operation.
-        try {
-          const context = await auditContext(req, this.sessions);
-          if (context) this.transport.send({ event: "audit.context", payload: context });
-        } catch {
-          /* The daemon still has the original operation metadata. */
-        }
-        try {
-          if (!dialogControl && !stopsSession)
-            debugTicket = await this.debug?.before(req, ac.signal);
-        } catch {
-          /* Evidence must not block the operation. */
-        }
-        throwIfDispatchAborted(ac.signal);
-        const result = OPENS_TABS.has(req.method)
-          ? await withTaskPopups(
-              this.sessions,
-              (req.params ?? {}) as { session_id?: string; tab_id?: number },
-              (inputSent) => this.invoke(req, ac.signal, inputSent),
-              this.onAgentTabClaimed,
-              ac.signal,
-            )
-          : stopsSession && operationParams?.session_id
-            ? await this.withDialogCleanup(operationParams.session_id, () =>
-                this.invoke(req, ac.signal),
-              )
-            : await this.invoke(req, ac.signal);
-        this.debug?.after(debugTicket, isRpcError(result) ? result.message : undefined);
-        debugTicket = undefined;
-        if (isRpcError(result)) {
-          body = { id: req.id, error: classifyCdpError(result) };
-        } else {
-          body = { id: req.id, result };
-          if (req.method === "tool.session_start") {
-            startedSession = (req.params as SessionStartParams | undefined)?.session_id ?? null;
+      if (manualState === "pausing" || manualState === "held") {
+        throw {
+          code: "permission_denied",
+          message: "The user is controlling this task. Wait until they choose Return to Agent.",
+          data: { reason: "manual_control", effect_state: "none" },
+        } satisfies RpcError;
+      }
+      const sessionId = sessionIdForBrowserControlMethod(req);
+      if (manualState === "needs_observation" && sessionId && req.method !== "tool.observe") {
+        throw {
+          code: "permission_denied",
+          message:
+            "Control was returned. Observe the current page before deciding the next action.",
+          data: { reason: "observation_after_manual_control", effect_state: "none" },
+        } satisfies RpcError;
+      }
+      if (taskId) {
+        // Reserve only this task while its user signs in. Refuse concurrent
+        // capture/input, including operations that started before this call.
+        for (const [id, operation] of this.sessionOperations) {
+          if (operation.sessionId !== taskId || (!login && !operation.login)) continue;
+          if (req.method === "tool.session_stop") {
+            this.inflightAbortControllers.get(id)?.abort();
+            await operation.settled;
+            continue;
           }
+          throw {
+            code: "permission_denied",
+            message: "Task busy during login assistance",
+          } satisfies RpcError;
+        }
+        if (login && (isRecordingSession(taskId) || this.debug?.isCapturing(taskId))) {
+          throw {
+            code: "permission_denied",
+            message: "Login assistance cannot run during capture",
+          } satisfies RpcError;
+        }
+        const settled = new Promise<void>((resolve) => {
+          settleOperation = resolve;
+        });
+        this.sessionOperations.set(req.id, { sessionId: taskId, settled, login });
+      }
+      if (sessionId) this.onBrowserControlResumed?.(sessionId);
+      // Best-effort context must never prevent the requested operation.
+      try {
+        const context = await auditContext(req, this.sessions);
+        if (context) this.transport.send({ event: "audit.context", payload: context });
+      } catch {
+        /* The daemon still has the original operation metadata. */
+      }
+      try {
+        debugTicket = await this.debug?.before(req, ac.signal);
+      } catch {
+        /* Evidence must not block the operation. */
+      }
+      throwIfDispatchAborted(ac.signal);
+      const result = OPENS_TABS.has(req.method)
+        ? await withTaskPopups(
+            this.sessions,
+            (req.params ?? {}) as { session_id?: string; tab_id?: number },
+            (inputSent) => this.invoke(req, ac.signal, inputSent),
+            this.onAgentTabClaimed,
+            ac.signal,
+          )
+        : await this.invoke(req, ac.signal);
+      this.debug?.after(debugTicket, isRpcError(result) ? result.message : undefined);
+      debugTicket = undefined;
+      if (isRpcError(result)) {
+        body = { id: req.id, error: classifyCdpError(result) };
+      } else {
+        body = { id: req.id, result };
+        if (
+          taskId &&
+          req.method === "tool.observe" &&
+          !ac.signal.aborted &&
+          manualState === "needs_observation" &&
+          this.manualControl.get(taskId) === "needs_observation"
+        ) {
+          this.clearManualControl(taskId);
+        }
+        if (req.method === "tool.session_start") {
+          startedSession = (req.params as SessionStartParams | undefined)?.session_id ?? null;
         }
       }
     } catch (err) {
-      if (isAbortLikeError(err)) {
+      if (isRpcError(err)) {
+        body = { id: req.id, error: err };
+      } else if (isAbortLikeError(err)) {
         body = {
           id: req.id,
           error: { code: "cancelled", message: "rpc aborted by daemon cancel" },
@@ -476,13 +466,8 @@ export class ToolDispatcher {
       if (startsSession) this.pendingSessionStarts -= 1;
       this.debug?.after(debugTicket, "operation failed");
       this.inflightAbortControllers.delete(req.id);
-      this.requestSessions.delete(req.id);
-      if (
-        operationParams?.session_id &&
-        this.activeDialogOperations.get(operationParams.session_id)?.request.id === req.id
-      ) {
-        this.activeDialogOperations.delete(operationParams.session_id);
-      }
+      this.sessionOperations.delete(req.id);
+      settleOperation?.();
     }
     let sent = true;
     try {
@@ -522,67 +507,10 @@ export class ToolDispatcher {
     }
   }
 
-  private pendingForSession(sessionId: string) {
-    const ctx = this.sessions.get(sessionId);
-    if (!ctx) return undefined;
-    return this.cdp
-      ?.pendingDialogs?.()
-      .find((dialog) => this.sessions.findControllingSession(dialog.tab_id) === sessionId);
-  }
-
-  private dismissOperationDialogs(request: RequestFrame): void {
-    const sessionId = (request.params as { session_id?: string } | undefined)?.session_id;
-    if (!sessionId) return;
-    for (const dialog of this.cdp?.pendingDialogs?.() ?? []) {
-      if (this.sessions.findControllingSession(dialog.tab_id) === sessionId)
-        void this.cdp?.resolveDialog?.(dialog.id, false).catch(() => {});
-    }
-  }
-
-  /** Teardown must also dismiss dialogs opened after their initiating action
-   * returned, including a chained dialog resumed by the first dismissal. */
-  private withDialogCleanup(sessionId: string, stop: () => Promise<unknown>): Promise<unknown> {
-    const owned = (tabId: number) => this.sessions.findControllingSession(tabId) === sessionId;
-    const dismiss = (id: string) => this.cdp?.resolveDialog?.(id, false).catch(() => {});
-    const subscription = this.cdp?.onDialogChanged?.((tabId, dialog) => {
-      if (dialog && owned(tabId)) void dismiss(dialog.id);
-    });
-    const pending = (this.cdp?.pendingDialogs?.() ?? []).filter((dialog) => owned(dialog.tab_id));
-    if (!subscription && pending.length === 0) return stop();
-    return (async () => {
-      try {
-        await Promise.all(pending.map((dialog) => dismiss(dialog.id)));
-        return await stop();
-      } finally {
-        subscription?.dispose();
-      }
-    })();
-  }
-
-  private invoke(
+  private async invoke(
     req: RequestFrame,
     signal: AbortSignal,
     onInputSent?: (tabId: number) => void,
-  ): Promise<unknown> {
-    const run = (cdp = this.cdp, operationSignal = signal, completionSignal = operationSignal) =>
-      this.invokeTool(req, operationSignal, onInputSent, cdp, completionSignal);
-    // Modal control uses cached authority checks, without blocked renderer preparation.
-    if (req.method.startsWith("tool.dialog_")) return run();
-    if (req.method === "tool.cooperate" && this.cooperation && this.cdp) {
-      const cdp = this.cdp;
-      return this.releaseHoverLatch((req.params as { session_id: string }).session_id).then(() =>
-        this.cooperation!.run(req, cdp, signal, run),
-      );
-    }
-    return this.cooperation && this.cdp ? this.cooperation.run(req, this.cdp, signal, run) : run();
-  }
-
-  private async invokeTool(
-    req: RequestFrame,
-    signal: AbortSignal,
-    onInputSent?: (tabId: number) => void,
-    cdp = this.cdp,
-    completionSignal = signal,
   ): Promise<unknown | RpcError> {
     const sessionId = (req.params as { session_id?: string } | undefined)?.session_id;
     // Also enforce this for gateways backed by a local-mode daemon, where the
@@ -597,36 +525,15 @@ export class ToolDispatcher {
         message: "Remote connections do not support upload or download",
       };
     }
-    if (req.method.startsWith("tool.dialog_")) {
-      if (!this.cdp) return { code: "unsupported", message: "Dialog control requires CDP" };
-      return handleDialog(
-        this.sessions,
-        req.method,
-        req.params as import("@/transport/types").DialogHandleParams,
-        this.cdp,
-        { signal, authority: this.cooperation },
-      );
-    }
     const preparationError = await prepareBackgroundExecution(
       this.sessions,
       req,
-      cdp,
+      this.cdp,
       chromeTabsApi,
       signal,
     );
     if (preparationError) return preparationError;
     switch (req.method) {
-      case "tool.video":
-        if (!this.video)
-          return {
-            code: "unsupported",
-            message: "Video recording requires a compatible extension",
-          };
-        try {
-          return await this.video.rpc(req.params as VideoParams, signal);
-        } catch (error) {
-          return videoError(error, signal?.aborted ? "cancelled" : "cdp_failed");
-        }
       case "tool.debug":
         if (!this.debug)
           return {
@@ -639,7 +546,6 @@ export class ToolDispatcher {
           this.debug,
           chromeTabsApi,
           signal,
-          cdp?.runBrowserMutation,
         );
       case "tool.session_start":
         return handleSessionStart(this.sessions, req.params as SessionStartParams, {
@@ -647,35 +553,26 @@ export class ToolDispatcher {
           preferences: this.interactionPreferences,
         });
       case "tool.session_stop": {
-        if (this.video)
-          await this.video
-            .stopSession((req.params as SessionStopParams).session_id)
-            .catch((error) => console.warn("Video finalization failed during task cleanup", error));
         this.debug?.releaseSession((req.params as SessionStopParams).session_id);
         await this.screenshotExports.releaseSession((req.params as SessionStopParams).session_id);
         await this.releaseHoverLatch((req.params as SessionStopParams).session_id);
-        const result = await handleSessionStop(this.sessions, req.params as SessionStopParams, {
-          cdp,
-          // Must be wired whenever the extension runtime is available: the
-          // agent-tab cleanup and window-release decision (issue #57) read
-          // these deps directly and silently no-op when they are absent.
-          // Outside Chrome (unit tests, scripted tooling) there is no
-          // chrome.tabs surface to wire.
-          ...(typeof chrome === "undefined"
-            ? {}
-            : { tabManagement: { tabs: chromeTabMutationApi }, tabsQuery: chromeTabsApi }),
+        return handleSessionStop(this.sessions, req.params as SessionStopParams, {
+          cdp: this.cdp,
+          // Must be wired in production: the agent-tab cleanup and the
+          // window-release decision (issue #57) read these deps directly
+          // and silently no-op when they are absent.
+          tabManagement: { tabs: chromeTabMutationApi },
+          tabsQuery: chromeTabsApi,
+          removeNativeTabMarker: this.removeNativeTabMarker,
           signal,
         });
-        const stoppedSession = (req.params as SessionStopParams).session_id;
-        if (!this.sessions.has(stoppedSession)) this.cooperation?.release(stoppedSession);
-        return result;
       }
       case "tool.tab_list":
         return handleTabList(this.sessions, req.params as TabListParams, chromeTabsApi, signal);
       case "tool.tab_create": {
         const result = await handleTabCreate(this.sessions, req.params as TabCreateParams, {
           signal,
-          cdp,
+          cdp: this.cdp,
         });
         if (!isRpcError(result)) {
           this.onAgentTabClaimed?.(result.tab_id, result.window_id);
@@ -685,16 +582,16 @@ export class ToolDispatcher {
       case "tool.tab_close":
         return this.withHoverReleaseForRequest(
           req.params as TabCloseParams,
-          () => handleTabClose(this.sessions, req.params as TabCloseParams, { signal, cdp }),
+          () => handleTabClose(this.sessions, req.params as TabCloseParams, { signal }),
           signal,
         );
       case "tool.tab_select":
-        return handleTabSelect(this.sessions, req.params as TabSelectParams, { signal, cdp });
+        return handleTabSelect(this.sessions, req.params as TabSelectParams, { signal });
       case "tool.tab_borrow": {
         const result = await handleTabBorrow(this.sessions, req.params as TabBorrowParams, {
           signal,
           approveBorrow: this.approveBorrow,
-          cdp,
+          cdp: this.cdp,
         });
         if (!isRpcError(result)) {
           this.onAgentTabClaimed?.(result.tab_id, result.agent_window_id);
@@ -704,7 +601,7 @@ export class ToolDispatcher {
       case "tool.tab_return":
         return handleTabReturn(this.sessions, req.params as TabReturnParams, {
           signal,
-          cdp,
+          cdp: this.cdp,
           beforeReturn: async (sessionId, tabId) => {
             this.debug?.stopTab(tabId);
             if (this.sessions.get(sessionId)?.remote) clearRecordingForSession(sessionId);
@@ -717,21 +614,20 @@ export class ToolDispatcher {
           req.params as WindowResizeParams,
           undefined,
           signal,
-          cdp?.runBrowserMutation,
         );
       case "tool.emulate":
         return handleEmulate(
           this.sessions,
           req.params as EmulateParams,
-          cdp ? { cdp, tabsApi: chromeTabsApi, signal } : undefined,
+          this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal } : undefined,
         );
       case "tool.screenshot_full_page":
-        if (!cdp) return { code: "unsupported", message: "Full-page screenshot requires CDP" };
+        if (!this.cdp) return { code: "unsupported", message: "Full-page screenshot requires CDP" };
         return handleFullPageScreenshot(
           this.sessions,
           req.params as ScreenshotFullPageParams,
           {
-            cdp,
+            cdp: this.cdp,
             tabsApi: chromeTabsApi,
             exports: this.screenshotExports,
           },
@@ -745,8 +641,8 @@ export class ToolDispatcher {
         return handleScreenshot(
           this.sessions,
           req.params as ScreenshotParams,
-          cdp
-            ? { cdp, tabsApi: chromeTabsCaptureApi, captureApi: chromeTabsCaptureApi }
+          this.cdp
+            ? { cdp: this.cdp, tabsApi: chromeTabsCaptureApi, captureApi: chromeTabsCaptureApi }
             : undefined,
           signal,
         );
@@ -754,14 +650,14 @@ export class ToolDispatcher {
         return handleConsole(
           this.sessions,
           req.params as ConsoleParams,
-          cdp ? { cdp, tabsApi: chromeTabsApi } : undefined,
+          this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi } : undefined,
           signal,
         );
       case "tool.network":
         return handleNetwork(
           this.sessions,
           req.params as NetworkParams,
-          cdp ? { cdp, tabsApi: chromeTabsApi } : undefined,
+          this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi } : undefined,
           signal,
         );
       case "tool.snapshot":
@@ -771,7 +667,7 @@ export class ToolDispatcher {
             handleSnapshot(
               this.sessions,
               req.params as SnapshotParams,
-              cdp ? { cdp, tabsApi: chromeTabsCaptureApi } : undefined,
+              this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsCaptureApi } : undefined,
               signal,
             ),
           {},
@@ -787,9 +683,9 @@ export class ToolDispatcher {
             handleObserve(
               this.sessions,
               params,
-              cdp
+              this.cdp
                 ? {
-                    cdp,
+                    cdp: this.cdp,
                     tabsApi: chromeTabsCaptureApi,
                     // Active hover probing is opt-in. A held hover latch still
                     // suppresses it, because probing would move the cursor off
@@ -805,18 +701,11 @@ export class ToolDispatcher {
           signal,
         );
       }
-      case "tool.extract":
-        return handleExtract(
-          this.sessions,
-          req.params as ExtractParams,
-          cdp ? { cdp, tabsApi: chromeTabsApi } : undefined,
-          signal,
-        );
       case "tool.get_html":
         return handleGetHtml(
           this.sessions,
           req.params as GetHtmlParams,
-          cdp ? { cdp, tabsApi: chromeTabsCaptureApi } : undefined,
+          this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsCaptureApi } : undefined,
           signal,
         );
       case "tool.navigate":
@@ -826,7 +715,9 @@ export class ToolDispatcher {
             handleNavigate(
               this.sessions,
               req.params as NavigateParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal, backgroundExecution: true } : undefined,
+              this.cdp
+                ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal, backgroundExecution: true }
+                : undefined,
             ),
           signal,
         );
@@ -837,7 +728,9 @@ export class ToolDispatcher {
             handleNavigateBack(
               this.sessions,
               req.params as NavigateBackParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal, backgroundExecution: true } : undefined,
+              this.cdp
+                ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal, backgroundExecution: true }
+                : undefined,
             ),
           signal,
         );
@@ -848,7 +741,9 @@ export class ToolDispatcher {
             handleNavigateForward(
               this.sessions,
               req.params as NavigateForwardParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal, backgroundExecution: true } : undefined,
+              this.cdp
+                ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal, backgroundExecution: true }
+                : undefined,
             ),
           signal,
         );
@@ -859,7 +754,9 @@ export class ToolDispatcher {
             handleReload(
               this.sessions,
               req.params as ReloadParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal, backgroundExecution: true } : undefined,
+              this.cdp
+                ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal, backgroundExecution: true }
+                : undefined,
             ),
           signal,
         );
@@ -870,9 +767,9 @@ export class ToolDispatcher {
             handleClick(
               this.sessions,
               req.params as ClickParams,
-              cdp
+              this.cdp
                 ? {
-                    cdp,
+                    cdp: this.cdp,
                     tabsApi: chromeTabsApi,
                     signal,
                     bypassOverlay,
@@ -887,9 +784,9 @@ export class ToolDispatcher {
         const result = await handleHover(
           this.sessions,
           req.params as HoverParams,
-          cdp
+          this.cdp
             ? {
-                cdp,
+                cdp: this.cdp,
                 tabsApi: chromeTabsApi,
                 signal,
                 bypassOverlay: (tabId, enabled) =>
@@ -900,18 +797,6 @@ export class ToolDispatcher {
         );
         return this.rememberHover((req.params as HoverParams).session_id, result);
       }
-      case "tool.drag":
-        return this.withHoverReassert(
-          req.params as DragParams,
-          () =>
-            handleDrag(
-              this.sessions,
-              req.params as DragParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal, bypassOverlay, onInputSent } : undefined,
-            ),
-          { releaseAfter: true },
-          signal,
-        );
       case "tool.wheel":
         return this.withHoverReassert(
           req.params as WheelParams,
@@ -919,7 +804,9 @@ export class ToolDispatcher {
             handleWheel(
               this.sessions,
               req.params as WheelParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal, bypassOverlay } : undefined,
+              this.cdp
+                ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal, bypassOverlay }
+                : undefined,
             ),
           { releaseAfter: true },
           signal,
@@ -931,7 +818,7 @@ export class ToolDispatcher {
             handleScrollTo(
               this.sessions,
               req.params as ScrollToParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal } : undefined,
+              this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal } : undefined,
             ),
           signal,
         );
@@ -942,7 +829,7 @@ export class ToolDispatcher {
             handleFocus(
               this.sessions,
               req.params as FocusParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal } : undefined,
+              this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal } : undefined,
             ),
           signal,
         );
@@ -953,7 +840,7 @@ export class ToolDispatcher {
             handleBlur(
               this.sessions,
               req.params as BlurParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal } : undefined,
+              this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal } : undefined,
             ),
           signal,
         );
@@ -964,7 +851,7 @@ export class ToolDispatcher {
             handleFill(
               this.sessions,
               req.params as FillParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal } : undefined,
+              this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal } : undefined,
             ),
           signal,
         );
@@ -975,7 +862,7 @@ export class ToolDispatcher {
             handlePress(
               this.sessions,
               req.params as PressParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal, onInputSent } : undefined,
+              this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal, onInputSent } : undefined,
             ),
           signal,
         );
@@ -986,7 +873,7 @@ export class ToolDispatcher {
             handleSelect(
               this.sessions,
               req.params as SelectParams,
-              cdp ? { cdp, tabsApi: chromeTabsApi, signal } : undefined,
+              this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal } : undefined,
             ),
           signal,
         );
@@ -994,9 +881,9 @@ export class ToolDispatcher {
         return this.withHoverReleaseForRequest(
           req.params as UploadParams,
           () =>
-            cdp
+            this.cdp
               ? handleUpload(this.sessions, req.params as UploadParams, {
-                  cdp,
+                  cdp: this.cdp,
                   tabsApi: chromeTabsApi,
                   signal,
                   bypassOverlay,
@@ -1011,12 +898,11 @@ export class ToolDispatcher {
         return this.withHoverReleaseForRequest(
           req.params as DownloadParams,
           () =>
-            cdp
+            this.cdp
               ? handleDownload(this.sessions, req.params as DownloadParams, {
-                  cdp,
+                  cdp: this.cdp,
                   tabsApi: chromeTabsApi,
                   signal,
-                  completionSignal,
                   bypassOverlay,
                 })
               : Promise.resolve({
@@ -1029,21 +915,24 @@ export class ToolDispatcher {
         return handleEvaluate(
           this.sessions,
           req.params as EvaluateParams,
-          cdp ? { cdp, tabsApi: chromeTabsApi, signal } : undefined,
-        );
-      case "tool.wait_for_element":
-        return handleWaitForElement(
-          this.sessions,
-          req.params as WaitForElementParams,
-          cdp ? { cdp, tabsApi: chromeTabsApi, signal } : undefined,
+          this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal } : undefined,
         );
       case "tool.wait_for_navigation":
         return handleWaitForNavigation(
           this.sessions,
           req.params as WaitForNavigationParams,
-          cdp ? { cdp, tabsApi: chromeTabsApi, signal } : undefined,
+          this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal } : undefined,
         );
       case "tool.request_help":
+        if (isLoginRequest(req.params as RequestHelpParams)) {
+          return handleLoginAssist(
+            this.sessions,
+            req.params as RequestHelpParams,
+            this.interactionPreferences,
+            signal,
+            this.cdp,
+          );
+        }
         return handleRequestHelp(this.sessions, req.params as RequestHelpParams, {
           preferences: this.interactionPreferences,
           tabsApi: chromeTabsApi,
@@ -1052,28 +941,18 @@ export class ToolDispatcher {
             await chrome.tabs.update(tabId, { active: true });
           },
           sendToTab: (tabId, msg) => chrome.tabs.sendMessage(tabId, msg),
-          ...(cdp ? { cdp } : {}),
+          ...(this.cdp ? { cdp: this.cdp } : {}),
           notifications: makeHelpNotifications(),
           notificationCopy: this.helpNotificationCopy?.(),
           signal,
         });
-      case "tool.record_start": {
-        const release = this.video?.reserveActionRecording(
-          (req.params as RecordStartParams).session_id,
-        );
-        if (this.video && !release)
-          return {
-            code: "invalid_params",
-            message: "Stop video recording before starting action recording",
-          };
-        const started = this.recording
+      case "tool.record_start":
+        return this.recording
           ? handleRecordStart(this.sessions, req.params as RecordStartParams, {
               ...this.recording,
               signal,
             })
-          : Promise.resolve(recordingRuntimeUnavailable());
-        return release ? started.finally(release) : started;
-      }
+          : recordingRuntimeUnavailable();
       case "tool.record_stop":
         return this.recording
           ? handleRecordStop(this.sessions, req.params as RecordStopParams, {
@@ -1134,7 +1013,6 @@ export class ToolDispatcher {
     throwIfDispatchAborted(signal);
     const scope = await this.resolveHoverLatchScope(params);
     throwIfDispatchAborted(signal);
-    if (scope.tab_id !== undefined && this.cooperation?.enabled(scope.tab_id)) return work();
     await this.reassertHover(scope);
     throwIfDispatchAborted(signal);
     try {
@@ -1252,7 +1130,6 @@ function sessionIdForBrowserControlMethod(req: RequestFrame): string | null {
     case "tool.reload":
     case "tool.click":
     case "tool.hover":
-    case "tool.drag":
     case "tool.wheel":
     case "tool.scroll_to":
     case "tool.focus":

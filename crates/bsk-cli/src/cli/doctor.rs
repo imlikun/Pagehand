@@ -1,4 +1,4 @@
-//! `bsk doctor` — guided diagnostics + repair hints.
+//! `ph doctor` — guided diagnostics + repair hints.
 
 use std::time::Duration;
 
@@ -145,11 +145,7 @@ fn resolve_daemon_state(output: Output) -> DaemonState {
     };
 
     if wait > Duration::ZERO && output == Output::Human {
-        // Issue #465 §5: name the two possible causes up front so an
-        // installed-but-disconnected extension is not read as "missing".
-        eprintln!(
-            "waiting for browser extension to connect… (if it is installed: check that a window with the extension enabled is open in the expected profile and that it targets this daemon; reinstall from the store if missing)"
-        );
+        eprintln!("waiting for browser extension to connect…");
     }
 
     if wait.is_zero() {
@@ -251,7 +247,7 @@ fn auto_update_check(
             "restart the daemon in its terminal or supervisor to run the installed version"
                 .to_string()
         } else {
-            "restart the daemon with `bsk daemon restart` to run the installed version".to_string()
+            "restart the daemon with `ph daemon restart` to run the installed version".to_string()
         });
     }
     match record {
@@ -287,7 +283,7 @@ fn describe_update(
         "{} {} -> {} ({})",
         match record.source {
             UpdateSource::Daemon => "auto-update",
-            UpdateSource::Command => "`bsk update`",
+            UpdateSource::Command => "`ph update`",
         },
         record.from_version,
         record.target_version,
@@ -304,7 +300,7 @@ fn describe_update(
         .ok()
         .zip(semver::Version::parse(installed_version).ok())
         .is_some_and(|(target, installed)| target <= installed);
-    let retry = "run `bsk update` to try again now, and check `bsk logs` for details";
+    let retry = "run `ph update` to try again now, and check `bsk logs` for details";
     match record.result {
         UpdateResult::Succeeded => details.push(format!("{attempt} succeeded")),
         UpdateResult::InProgress
@@ -330,7 +326,7 @@ fn describe_update(
                 Some(Recovery::Restored {
                     daemon_serving: false,
                 }) => {
-                    hints.push("start the daemon with `bsk daemon start`".to_string());
+                    hints.push("start the daemon with `ph daemon start`".to_string());
                     "the previous version was restored, but no daemon was left serving".to_string()
                 }
                 Some(Recovery::RestoreFailed { action }) => {
@@ -370,7 +366,7 @@ fn describe_update(
             if !superseded {
                 hints.push(match record.skip_reason {
                     Some(SkipReason::HostManaged) => {
-                        "run `bsk update`, then restart the daemon in its terminal or supervisor"
+                        "run `ph update`, then restart the daemon in its terminal or supervisor"
                             .to_string()
                     }
                     Some(SkipReason::NotWritable) | None => {
@@ -476,7 +472,7 @@ fn skill_check_from_report(report: &crate::skill_install::sync::SyncReport) -> C
             details.extend(conflicts.iter().cloned());
         }
         hints.push(format!(
-            "{id}: keep your instructions with `bsk install-skill --harness {id} --source <existing-skill-directory> --force`, or restore the bundled skill with `bsk install-skill --harness {id} --force` (overwrites existing instructions)"
+            "{id}: keep your instructions with `ph install-skill --harness {id} --source <existing-skill-directory> --force`, or restore the bundled skill with `ph install-skill --harness {id} --force` (overwrites existing instructions)"
         ));
     }
     for (harness, message) in &report.errors {
@@ -490,7 +486,7 @@ fn skill_check_from_report(report: &crate::skill_install::sync::SyncReport) -> C
     if !report.errors.is_empty() {
         hints.insert(
             0,
-            "check filesystem access for the failing harness, then re-run `bsk doctor`".into(),
+            "check filesystem access for the failing harness, then re-run `ph doctor`".into(),
         );
         CheckResult::fail(name, detail, hints.join("; "))
     } else if !report.paused.is_empty() {
@@ -518,7 +514,7 @@ fn check_daemon_running(state: &DaemonState) -> CheckResult {
             name,
             "daemon.json not found",
             if auto_start_enabled() {
-                "run `bsk daemon start` or any `bsk` command (daemon is auto-spawned)"
+                "run `ph daemon start` or any `bsk` command (daemon is auto-spawned)"
             } else {
                 DaemonStartFailure::AutoStartDisabled.hint()
             },
@@ -531,7 +527,7 @@ fn check_daemon_running(state: &DaemonState) -> CheckResult {
                 info.pid
             ),
             if auto_start_enabled() {
-                "run `bsk daemon start`; check `bsk logs` if startup fails"
+                "run `ph daemon start`; check `bsk logs` if startup fails"
             } else {
                 DaemonStartFailure::AutoStartDisabled.hint()
             },
@@ -590,7 +586,7 @@ fn check_version_compatible(status: Option<&StatusResult>) -> CheckResult {
     }
 }
 
-/// `bsk doctor` check: connected browsers should speak a protocol the
+/// `ph doctor` check: connected browsers should speak a protocol the
 /// daemon accepts. A different protocol string is still a live
 /// connection — report Ok so agents keep working. The detail is an
 /// upgrade reminder, not a blocker.
@@ -675,21 +671,12 @@ fn check_extension_connected(status: Option<&StatusResult>) -> CheckResult {
     if browsers > 0 {
         CheckResult::ok(name, format!("{} browser(s) connected", browsers))
     } else {
-        // Issue #465 §5: "0 browsers connected" is true for both "not
-        // installed" and "installed but not connected" (another or no
-        // browser window, wrong profile, a different daemon or port, a
-        // stale extension service worker). Spell both out so the fix
-        // does not require guessing which one applies.
         CheckResult::fail(
             name,
             "0 browsers connected",
             format!(
-                "if the extension is not installed, install it from {EXTENSION_STORE_URL} (Chrome) \
-                 or {EXTENSION_STORE_URL_EDGE} (Edge); \
-                 if it is already installed, it is not connected to this daemon — keep a window \
-                 of that browser open with the extension enabled in the profile you are using \
-                 (the extension is per-profile), point the extension at this daemon's \
-                 address/port, and reload the extension if it was just updated"
+                "install the extension from {EXTENSION_STORE_URL} (Chrome) \
+                 or {EXTENSION_STORE_URL_EDGE} (Edge) and load it in the browser"
             ),
         )
     }
@@ -829,14 +816,14 @@ mod m2_tests {
         let skewed = update_check(None, Some("0.3.0"));
         assert_eq!(skewed.status, CheckStatus::Warning);
         assert!(skewed.detail.contains("the daemon runs bsk 0.3.0"));
-        assert!(skewed.hint.unwrap().contains("bsk daemon restart"));
+        assert!(skewed.hint.unwrap().contains("ph daemon restart"));
         assert!(!has_failures(&[update_check(None, Some("0.3.0"))]));
 
         // A daemon its terminal or supervisor owns is restarted there.
         let host = auto_update_check(None, Some(("0.3.0", true)), "0.3.1", &[], 0);
         let hint = host.hint.unwrap();
         assert!(hint.contains("its terminal or supervisor"), "{hint}");
-        assert!(!hint.contains("bsk daemon restart"), "{hint}");
+        assert!(!hint.contains("ph daemon restart"), "{hint}");
     }
 
     #[test]
@@ -860,7 +847,7 @@ mod m2_tests {
         ] {
             assert!(check.detail.contains(text), "{text}: {}", check.detail);
         }
-        assert!(check.hint.unwrap().contains("bsk update"));
+        assert!(check.hint.unwrap().contains("ph update"));
 
         failed.recovery = Some(Recovery::RestoreFailed {
             action: "stop bsk, then move /a to /b".into(),
@@ -915,7 +902,7 @@ mod m2_tests {
         let hint = host.hint.unwrap();
         assert!(
             hint.contains(
-                "run `bsk update`, then restart the daemon in its terminal or supervisor"
+                "run `ph update`, then restart the daemon in its terminal or supervisor"
             ),
             "{hint}"
         );
@@ -1156,13 +1143,6 @@ mod m2_tests {
         assert!(
             hint.contains(EXTENSION_STORE_URL_EDGE),
             "hint should include Edge Add-ons URL: {hint}"
-        );
-        // Issue #465 §5: the hint must not imply "not installed" is the
-        // only possibility — an installed-but-disconnected extension is
-        // the harder case to diagnose.
-        assert!(
-            hint.contains("already installed"),
-            "hint should name the installed-but-disconnected case: {hint}"
         );
     }
 

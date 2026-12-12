@@ -31,14 +31,12 @@ const methodKeys = {
   "tool.focus": "focus",
   "tool.blur": "blur",
   "tool.wheel": "scroll",
-  "tool.drag": "drag",
   "tool.scroll_to": "scroll",
   "tool.upload": "upload",
   "tool.download": "download",
   "tool.snapshot": "read",
   "tool.observe": "read",
   "tool.get_html": "read",
-  "tool.extract": "read",
   "tool.screenshot": "screenshot",
   "tool.console": "console",
   "tool.network": "network",
@@ -154,7 +152,7 @@ export function AuditApp() {
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    document.title = `${t("audit.title")} · BrowserSkill`;
+    document.title = `${t("audit.title")} · Pagehand`;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const update = () => document.documentElement.classList.toggle("dark", media.matches);
     update();
@@ -285,7 +283,7 @@ export function AuditApp() {
           <RiHistoryLine className="size-5" aria-hidden />
         </div>
         <div>
-          <p className="text-xs font-medium text-muted-foreground">BrowserSkill</p>
+          <p className="text-xs font-medium text-muted-foreground">Pagehand</p>
           <h1 className="text-xl font-semibold">{t("audit.title")}</h1>
         </div>
         {id && (

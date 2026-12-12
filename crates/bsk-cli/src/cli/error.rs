@@ -9,15 +9,11 @@
 //! Exit codes are documented in [`super::render_error`] and
 //! design §3.1.
 
-use std::ffi::OsString;
 use std::io::Write;
-use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::Error;
 use bsk_protocol::{ErrorCode, RpcError};
-use clap::CommandFactory;
-use clap::error::{ContextKind, ContextValue, ErrorKind};
 use serde::Serialize;
 use thiserror::Error;
 
@@ -111,124 +107,6 @@ pub enum Format {
     Json,
 }
 
-/// Guidance for `--session` / `--tab-id` given before the subcommand.
-const MISPLACED_COMMAND_OPTION_HINT: &str = "--session and --tab-id are command-specific \
-     options; place them after a subcommand that supports them, e.g. `bsk click --session <id> \
-     --tab-id <tab> --selector '#submit'`; run `bsk <cmd> --help` for supported options";
-
-/// Render clap failures for `args` (the full argv clap parsed) using the
-/// CLI's error contract, while preserving successful help/version output
-/// and the existing usage-error exit code.
-pub fn render_parse_error(err: clap::Error, args: &[OsString]) -> ExitCode {
-    if !err.use_stderr() {
-        let _ = err.print();
-        return ExitCode::SUCCESS;
-    }
-
-    // Parsing can fail before clap reaches --json. Only standalone flags
-    // before `--` select the error format; values stay literal.
-    let json = args
-        .iter()
-        .skip(1)
-        .take_while(|arg| *arg != "--")
-        .any(|arg| arg == "--json");
-    let format = if json { Format::Json } else { Format::Human };
-    let (err, hint) = match misplaced_command_option_error(&err, args) {
-        Some(rebuilt) => (rebuilt, Some(MISPLACED_COMMAND_OPTION_HINT)),
-        None => (err, None),
-    };
-    let exit = exit_code_for(ErrorCode::InvalidParams);
-    match format {
-        Format::Json => {
-            let rendered = err.to_string();
-            let error = CliError::Rpc {
-                code: ErrorCode::InvalidParams,
-                message: parse_error_summary(&err, &rendered),
-                data: Some(serde_json::json!({
-                    "reason": "cli_parse_error",
-                    "details": rendered.trim_end(),
-                })),
-                source: None,
-            };
-            let hint = hint.or_else(|| render_error::hint_for_code(ErrorCode::InvalidParams));
-            println!("{}", json_error_string(&error, exit, hint));
-        }
-        Format::Human => {
-            let _ = err.print();
-        }
-    }
-    ExitCode::from(exit)
-}
-
-/// clap's own did-you-mean can point `--session` at `--version` and print
-/// `Usage: bsk --version <COMMAND>`. Rebuild the error so its tip and usage
-/// describe where the option actually belongs.
-fn misplaced_command_option_error(err: &clap::Error, args: &[OsString]) -> Option<clap::Error> {
-    let arg = match (err.kind(), err.get(ContextKind::InvalidArg)) {
-        (ErrorKind::UnknownArgument, Some(ContextValue::String(arg)))
-            if matches!(arg.as_str(), "--session" | "--tab-id") =>
-        {
-            arg.clone()
-        }
-        _ => return None,
-    };
-    // Keep clap's option suggestions (e.g. --session-idle) and their usage.
-    // The --version suggestion is the misleading match this rewrite replaces.
-    if matches!(
-        err.get(ContextKind::SuggestedArg),
-        Some(ContextValue::String(suggested)) if suggested != "--version"
-    ) {
-        return None;
-    }
-    let mut cmd = super::Cli::command();
-    // Like clap, name the binary after argv[0], e.g. `bsk.exe` on Windows.
-    if let Some(name) = args
-        .first()
-        .and_then(|arg0| Path::new(arg0).file_name())
-        .and_then(|name| name.to_str())
-    {
-        cmd = cmd.bin_name(name);
-    }
-    // The usage clap printed names the suggested argument when it found one;
-    // otherwise it is the usage of the command being parsed, e.g. `bsk tab`.
-    let usage = match (
-        err.get(ContextKind::SuggestedArg),
-        err.get(ContextKind::Usage),
-    ) {
-        (None, Some(ContextValue::StyledStr(usage))) => usage.clone(),
-        _ => cmd.render_usage(),
-    };
-    let mut rebuilt = clap::Error::new(ErrorKind::UnknownArgument).with_cmd(&cmd);
-    rebuilt.insert(ContextKind::InvalidArg, ContextValue::String(arg));
-    rebuilt.insert(
-        ContextKind::Suggested,
-        ContextValue::StyledStrs(vec![MISPLACED_COMMAND_OPTION_HINT.into()]),
-    );
-    rebuilt.insert(ContextKind::Usage, ContextValue::StyledStr(usage));
-    Some(rebuilt)
-}
-
-/// One-line `message` for JSON callers. clap renders `error: <summary>`
-/// followed by blank-line separated tips and usage, which stay in
-/// `data.details`. The summary can wrap, e.g. a missing required argument
-/// or the possible values for an invalid one, so join its lines.
-fn parse_error_summary(err: &clap::Error, rendered: &str) -> String {
-    // A bare subcommand group renders its help page instead of an error.
-    if err.kind() == ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand {
-        return "a subcommand is required but one was not provided".into();
-    }
-    let rendered = rendered.strip_prefix("error: ").unwrap_or(rendered);
-    rendered
-        .split("\n\n")
-        .next()
-        .unwrap_or_default()
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 /// `--json` error shape. Top-level fields (review I2 fix to round-1):
 /// `{ code, message, hint, exit_code, data }`. The previous shape
 /// nested everything under an `"error"` key — design §10 / §3.1
@@ -270,7 +148,7 @@ fn json_error_string(err: &CliError, exit: u8, hint: Option<&'static str>) -> St
 /// stderr output. Production callers receive a write handle wrapping
 /// `std::io::stderr()`.
 ///
-/// Examples: `bsk session start` writes the connected-browsers table
+/// Examples: `ph session start` writes the connected-browsers table
 /// here for `multiple_browsers_online`; the matching ambiguous-label
 /// error writes a bullet list of candidate `instance_id`s.
 pub trait RenderExtras {
@@ -303,7 +181,7 @@ fn hint_for(
         .and_then(|info| info.hint)
         .or_else(|| match err {
             CliError::Local(error) => recovery_hint(error).or(Some(
-                "is the daemon running? try `bsk daemon start` or `bsk status`",
+                "is the daemon running? try `ph daemon start` or `bsk status`",
             )),
             _ => None,
         })
@@ -368,15 +246,6 @@ pub fn render_with_extras(
             // whatever the wrapped error renders for transport /
             // setup failures that have no `ErrorCode`.
             let _ = writeln!(out, "error: {summary}");
-            if err.code() == Some(ErrorCode::DialogPending)
-                && let Some(data) = err.data()
-            {
-                let _ = writeln!(
-                    out,
-                    "{}",
-                    serde_json::to_string_pretty(data).unwrap_or_default()
-                );
-            }
             if let Some(extras) = extras
                 && let Err(e) = extras.write_extras(&mut out)
             {
@@ -399,7 +268,7 @@ pub fn render_with_extras(
 }
 
 /// Test-only helper that writes the same human-mode output [`render`]
-/// would emit to stderr into a string. Used by `bsk session start`'s
+/// would emit to stderr into a string. Used by `ph session start`'s
 /// I3 unit tests to lock in the "summary → extras → hint → details"
 /// order without redirecting the real stderr.
 #[cfg(test)]
@@ -540,7 +409,7 @@ mod tests {
         let local: CliError = anyhow::anyhow!("daemon unreachable").into();
         let exit = local.exit_code();
         let hint = hint_for(&local, render_info_for(&local).as_ref()).or(Some(
-            "is the daemon running? try `bsk daemon start` or `bsk status`",
+            "is the daemon running? try `ph daemon start` or `bsk status`",
         ));
         let json = json_error_string(&local, exit, hint);
         let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
@@ -571,7 +440,7 @@ mod tests {
             ),
             (
                 DaemonStartFailure::IndependentStartFailed,
-                "use `bsk daemon start --foreground` in a persistent host task",
+                "use `ph daemon start --foreground` in a persistent host task",
             ),
         ] {
             let error = anyhow::Error::new(std::io::Error::new(
@@ -604,7 +473,7 @@ mod tests {
             assert!(human.contains(recovery_action));
             assert!(!human.contains("run_in_background"));
             assert!(human.contains(&format!("hint: {}", failure.hint())));
-            assert!(!human.contains("try `bsk daemon start` or `bsk status`"));
+            assert!(!human.contains("try `ph daemon start` or `bsk status`"));
         }
     }
 
@@ -618,7 +487,7 @@ mod tests {
         ));
         assert_eq!(
             hint_for(&cli, None),
-            Some("is the daemon running? try `bsk daemon start` or `bsk status`")
+            Some("is the daemon running? try `ph daemon start` or `bsk status`")
         );
     }
 
@@ -673,7 +542,7 @@ mod tests {
                 .get("hint")
                 .and_then(|v| v.as_str())
                 .unwrap()
-                .contains("bsk browsers")
+                .contains("ph browsers")
         );
     }
 

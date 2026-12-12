@@ -105,7 +105,7 @@ function isRecordingFinishing(recording: ActiveRecording): boolean {
 
 const recordings = new Map<string, ActiveRecording>();
 
-export function hasActiveRecording(sessionId: string): boolean {
+export function isRecordingSession(sessionId: string): boolean {
   return recordings.has(sessionId);
 }
 
@@ -1075,7 +1075,7 @@ export async function handleRecordStart(
     return {
       code: "protocol_error",
       message:
-        "failed to start recording in content script — reload the BrowserSkill extension, then retry",
+        "failed to start recording in content script — reload the Pagehand extension, then retry",
     };
   }
 

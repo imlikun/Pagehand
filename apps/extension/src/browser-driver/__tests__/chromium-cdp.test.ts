@@ -37,62 +37,6 @@ afterEach(() => {
 });
 
 describe("ChromiumCdp", () => {
-  it.each([
-    "abort",
-    "replacement",
-  ] as const)("does not downgrade %s during an OOPIF tree read to a missing child", async (ending) => {
-    const { api, onEvent } = fakeApi();
-    let finishChild!: (value: object) => void;
-    let childStarted!: () => void;
-    const started = new Promise<void>((resolve) => {
-      childStarted = resolve;
-    });
-    const childReply = new Promise<object>((resolve) => {
-      finishChild = resolve;
-    });
-    vi.mocked(api.sendCommand).mockImplementation(async (target, method) => {
-      if (method === "Page.getFrameTree") {
-        if (target.sessionId === "child-session") {
-          childStarted();
-          return childReply;
-        }
-        return {
-          frameTree: {
-            frame: { id: "main" },
-            childFrames: [{ frame: { id: "child", parentId: "main" } }],
-          },
-        };
-      }
-      return {};
-    });
-    const cdp = new ChromiumCdp(api);
-    const signal = new AbortController();
-    try {
-      await cdp.ensureAttached(4);
-      onEvent.fire({ tabId: 4 }, "Target.attachedToTarget", {
-        sessionId: "child-session",
-        targetInfo: { type: "iframe", targetId: "child" },
-      });
-      const graph = cdp.getFrameGraph(4, signal.signal);
-      await started;
-      if (ending === "abort") signal.abort();
-      else {
-        await cdp.detach(4);
-        await cdp.ensureAttached(4);
-      }
-      const callsBeforeReply = vi.mocked(api.sendCommand).mock.calls.length;
-      finishChild({ frameTree: { frame: { id: "child" } } });
-      await expect(graph).rejects.toMatchObject({
-        name: ending === "abort" ? "AbortError" : "CdpAttachmentChangedError",
-      });
-      expect(api.sendCommand).toHaveBeenCalledTimes(callsBeforeReply);
-      expect(api.attach).toHaveBeenCalledTimes(ending === "abort" ? 1 : 2);
-    } finally {
-      await cdp.detachAll();
-      cdp.dispose();
-    }
-  });
-
   it("isolates a known child tree timeout and keeps it gated until recovery", async () => {
     vi.useFakeTimers();
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -742,206 +686,74 @@ describe("ChromiumCdp", () => {
     expect(enableCalls).toHaveLength(2);
   });
 
-  it.each([
-    "alert",
-    "confirm",
-    "prompt",
-    "beforeunload",
-  ])("holds %s until an explicit agent decision", async (type) => {
+  it("records javascriptDialogOpening and auto-accepts", async () => {
     const { api, onEvent } = fakeApi();
     const cdp = new ChromiumCdp(api);
     await cdp.ensureAttached(3);
-    vi.mocked(api.sendCommand).mockClear();
+    const cursor = cdp.dialogCursor(3);
     onEvent.fire({ tabId: 3 }, "Page.javascriptDialogOpening", {
-      type,
-      message: "Decide",
-      defaultPrompt: "anonymous",
-      hasBrowserHandler: true,
+      type: "alert",
+      message: "hello",
+      url: "https://example.com/",
+      hasBrowserHandler: false,
     });
-    const dialog = cdp.pendingDialogs(3)[0];
-    expect(dialog).toMatchObject({ type, message: "Decide", default_prompt: "anonymous" });
-    expect(api.sendCommand).not.toHaveBeenCalled();
-    expect(cdp.dialogsSince(3, 0)).toEqual([]);
-    vi.mocked(api.sendCommand).mockImplementation(async (_target, method) => {
-      if (method === "Page.handleJavaScriptDialog")
-        onEvent.fire({ tabId: 3 }, "Page.javascriptDialogClosed", { result: false });
-    });
-    expect(await cdp.resolveDialog(dialog.id, false)).toMatchObject({
-      type,
-      handled: "dismissed",
-      has_browser_handler: true,
-    });
-    expect(cdp.pendingDialogs(3)).toEqual([]);
-    expect(cdp.dialogsSince(3, 0)).toHaveLength(1);
-    await expect(cdp.resolveDialog(dialog.id, true)).rejects.toThrow("no longer pending");
-  });
-
-  it.each(["Agent input", ""])("supplies the agent's exact prompt text: %j", async (text) => {
-    const { api, onEvent } = fakeApi();
-    const cdp = new ChromiumCdp(api);
-    await cdp.ensureAttached(3);
-    onEvent.fire({ tabId: 3 }, "Page.javascriptDialogOpening", {
-      type: "prompt",
-      message: "Name",
-      defaultPrompt: "anonymous",
-    });
-    vi.mocked(api.sendCommand).mockImplementation(async (_target, method, params) => {
-      if (method === "Page.handleJavaScriptDialog")
-        onEvent.fire({ tabId: 3 }, "Page.javascriptDialogClosed", {
-          result: (params as { accept: boolean }).accept,
-        });
-    });
-    await cdp.resolveDialog(cdp.pendingDialogs(3)[0].id, true, text);
-    expect(api.sendCommand).toHaveBeenLastCalledWith({ tabId: 3 }, "Page.handleJavaScriptDialog", {
+    await Promise.resolve();
+    expect(api.sendCommand).toHaveBeenCalledWith({ tabId: 3 }, "Page.handleJavaScriptDialog", {
       accept: true,
-      promptText: text,
+    });
+    await vi.waitFor(() => expect(cdp.dialogsSince(3, cursor)).toHaveLength(1));
+    const dialogs = cdp.dialogsSince(3, cursor);
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0]).toMatchObject({
+      tab_id: 3,
+      type: "alert",
+      message: "hello",
+      handled: "accepted",
+      sequence: 1,
     });
   });
 
-  it("rechecks decision authority after asynchronous eligibility and keeps a refused dialog pending", async () => {
+  it("unblocks a pending send after dialog is handled", async () => {
     const { api, onEvent } = fakeApi();
-    let allowed = true;
-    const canControlDialog = vi.fn(async () => true);
-    const cdp = new ChromiumCdp(api, { canControlDialog });
-    await cdp.ensureAttached(3);
-    onEvent.fire({ tabId: 3 }, "Page.javascriptDialogOpening", {
-      type: "confirm",
-      message: "Decide",
+    let releaseEvaluate!: () => void;
+    const evaluateGate = new Promise<void>((resolve) => {
+      releaseEvaluate = resolve;
     });
-    await vi.waitFor(() => expect(cdp.pendingDialogs(3)).toHaveLength(1));
-    const id = cdp.pendingDialogs(3)[0].id;
-    canControlDialog.mockImplementationOnce(async () => {
-      allowed = false;
-      return true;
+    (api.sendCommand as ReturnType<typeof vi.fn>).mockImplementation(
+      async (_target, method: string) => {
+        if (method === "Runtime.evaluate") {
+          await evaluateGate;
+          return { result: { value: 2 } };
+        }
+        return {};
+      },
+    );
+    const cdp = new ChromiumCdp(api);
+    await cdp.ensureAttached(5);
+    const pending = cdp.send(5, "Runtime.evaluate", { expression: "1+1" });
+    await Promise.resolve();
+    onEvent.fire({ tabId: 5 }, "Page.javascriptDialogOpening", {
+      type: "alert",
+      message: "blocked",
+      url: "https://example.com/",
     });
-    vi.mocked(api.sendCommand).mockClear();
-    await expect(
-      cdp.resolveDialog(id, true, undefined, {
-        onDispatch: () => {
-          if (!allowed) throw new Error("Control revoked");
-        },
-      }),
-    ).rejects.toThrow("Control revoked");
-    expect(api.sendCommand).not.toHaveBeenCalled();
-    expect(cdp.pendingDialogs(3)[0].id).toBe(id);
-    vi.mocked(api.sendCommand).mockImplementation(async (_target, method) => {
-      if (method === "Page.handleJavaScriptDialog")
-        onEvent.fire({ tabId: 3 }, "Page.javascriptDialogClosed", { result: false });
-    });
-    expect(await cdp.resolveDialog(id, false)).toMatchObject({ handled: "dismissed" });
-    cdp.dispose();
+    releaseEvaluate();
+    await expect(pending).resolves.toEqual({ result: { value: 2 } });
   });
 
-  it("clears pending dialog identities on detach and never attaches for a stale decision", async () => {
+  it("clears dialog state on detach", async () => {
     const { api, onEvent } = fakeApi();
     const cdp = new ChromiumCdp(api);
     await cdp.ensureAttached(11);
     onEvent.fire({ tabId: 11 }, "Page.javascriptDialogOpening", {
-      type: "confirm",
-      message: "Old",
-    });
-    const id = cdp.pendingDialogs(11)[0].id;
-    await cdp.detach(11);
-    vi.mocked(api.sendCommand).mockClear();
-    await expect(cdp.resolveDialog(id, true)).rejects.toThrow("no longer pending");
-    expect(api.sendCommand).not.toHaveBeenCalled();
-    expect(cdp.pendingDialogs(11)).toEqual([]);
-    expect(cdp.dialogCursor(11)).toBe(0);
-  });
-
-  it("rejects simultaneous decisions after an asynchronous scope check", async () => {
-    const { api, onEvent } = fakeApi();
-    const cdp = new ChromiumCdp(api, { canControlDialog: async () => true });
-    await cdp.ensureAttached(3);
-    onEvent.fire({ tabId: 3 }, "Page.javascriptDialogOpening", {
-      type: "confirm",
-      message: "Decide",
+      type: "alert",
+      message: "x",
+      url: "https://example.com/",
     });
     await Promise.resolve();
-    vi.mocked(api.sendCommand).mockClear();
-    const id = cdp.pendingDialogs(3)[0].id;
-    const first = cdp.resolveDialog(id, true);
-    const second = cdp.resolveDialog(id, false);
-    await expect(second).rejects.toThrow("already in progress");
-    onEvent.fire({ tabId: 3 }, "Page.javascriptDialogClosed", { result: false });
-    expect(await first).toMatchObject({ handled: "dismissed" });
-    expect(api.sendCommand).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the browser's prompt default when the agent omits text, including a bounded status preview", async () => {
-    const { api, onEvent } = fakeApi();
-    const cdp = new ChromiumCdp(api);
-    await cdp.ensureAttached(3);
-    onEvent.fire({ tabId: 3 }, "Page.javascriptDialogOpening", {
-      type: "prompt",
-      message: "Name",
-      defaultPrompt: "x".repeat(10000),
-    });
-    expect(cdp.pendingDialogs(3)[0].default_prompt?.length).toBeLessThan(10000);
-    vi.mocked(api.sendCommand).mockImplementation(async (_target, method) => {
-      if (method === "Page.handleJavaScriptDialog")
-        onEvent.fire({ tabId: 3 }, "Page.javascriptDialogClosed", { result: true });
-    });
-    await cdp.resolveDialog(cdp.pendingDialogs(3)[0].id, true);
-    expect(api.sendCommand).toHaveBeenLastCalledWith({ tabId: 3 }, "Page.handleJavaScriptDialog", {
-      accept: true,
-      promptText: "x".repeat(10000),
-    });
-  });
-
-  it("rejects an unanswered modal at its decision deadline and reports timeout before closure", async () => {
-    vi.useFakeTimers();
-    const { api, onEvent } = fakeApi();
-    const cdp = new ChromiumCdp(api);
-    await cdp.ensureAttached(3);
-    const changed = vi.fn();
-    cdp.onDialogChanged(changed);
-    onEvent.fire({ tabId: 3 }, "Page.javascriptDialogOpening", {
-      type: "prompt",
-      message: "Name",
-      defaultPrompt: "anonymous",
-    });
-    vi.mocked(api.sendCommand).mockClear();
-    vi.mocked(api.sendCommand).mockImplementation(async (_target, method) => {
-      if (method === "Page.handleJavaScriptDialog")
-        onEvent.fire({ tabId: 3 }, "Page.javascriptDialogClosed", { result: false });
-    });
-    await vi.advanceTimersByTimeAsync(59999);
-    expect(api.sendCommand).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(changed).toHaveBeenNthCalledWith(
-      2,
-      3,
-      expect.objectContaining({ type: "prompt" }),
-      "decision_timeout",
-    );
-    expect(api.sendCommand).toHaveBeenCalledWith({ tabId: 3 }, "Page.handleJavaScriptDialog", {
-      accept: false,
-    });
-    expect(cdp.pendingDialogs()).toEqual([]);
-    cdp.dispose();
-  });
-
-  it.each([
-    "detachAll",
-    "dispose",
-  ] as const)("%s clears pending timers and invalidates native decisions", async (cleanup) => {
-    vi.useFakeTimers();
-    const { api, onEvent } = fakeApi();
-    const cdp = new ChromiumCdp(api);
-    await cdp.ensureAttached(3);
-    onEvent.fire({ tabId: 3 }, "Page.javascriptDialogOpening", {
-      type: "confirm",
-      message: "Decide",
-    });
-    const id = cdp.pendingDialogs(3)[0].id;
-    await cdp[cleanup]();
-    vi.mocked(api.sendCommand).mockClear();
-    await vi.advanceTimersByTimeAsync(60000);
-    await expect(cdp.resolveDialog(id, true)).rejects.toThrow("no longer pending");
-    expect(api.sendCommand).not.toHaveBeenCalled();
-    expect(cdp.pendingDialogs()).toEqual([]);
-    cdp.dispose();
+    await vi.waitFor(() => expect(cdp.dialogsSince(11, 0)).toHaveLength(1));
+    await cdp.detach(11);
+    expect(cdp.dialogsSince(11, 0)).toHaveLength(0);
   });
 
   it("records Runtime console calls with bounded text and optional stack frames", async () => {
@@ -1040,29 +852,6 @@ describe("ChromiumCdp", () => {
     ]);
   });
 
-  it.each([
-    [{ type: "string", value: "connection token expired" }, "connection token expired"],
-    [{ type: "string", value: "first line\nsecond line" }, "first line"],
-    [{ type: "number", value: 0, description: "0" }, "0"],
-    [{ type: "boolean", value: false }, "false"],
-    [{ type: "object", subtype: "null", value: null }, "null"],
-    [{ type: "undefined" }, "[undefined]"],
-  ])("records the thrown primitive %j in console entries", async (exception, text) => {
-    const { api, onEvent } = fakeApi();
-    const cdp = new ChromiumCdp(api);
-    try {
-      await cdp.ensureAttached(22);
-      onEvent.fire({ tabId: 22 }, "Runtime.exceptionThrown", {
-        exceptionDetails: { text: "Uncaught", exception },
-      });
-      expect(cdp.consoleEntriesSince(22, 0, 50, 1000, false).entries).toMatchObject([
-        { kind: "exception", level: "error", text },
-      ]);
-    } finally {
-      cdp.dispose();
-    }
-  });
-
   it("filters console entries by cursor and caps result size", async () => {
     const { api, onEvent } = fakeApi();
     const cdp = new ChromiumCdp(api);
@@ -1137,7 +926,7 @@ describe("ChromiumCdp", () => {
     });
     onEvent.fire({ tabId: 31 }, "Network.responseReceived", {
       requestId: "shared-id",
-      response: { status: 200 },
+      response: { status: 204 },
       type: "Fetch",
     });
     onEvent.fire({ tabId: 32 }, "Network.loadingFailed", {
@@ -1155,13 +944,11 @@ describe("ChromiumCdp", () => {
         kind: "response",
         method: "GET",
         url: "https://one.test/api",
-        status: 200,
+        status: 204,
       },
       {
         kind: "failure",
-        method: "GET",
-        url: "https://one.test/api",
-        resource_type: "Fetch",
+        url: undefined,
         error_text: "net::ERR_ABORTED",
       },
     ]);
@@ -1173,26 +960,6 @@ describe("ChromiumCdp", () => {
         error_text: "net::ERR_FAILED",
       },
     ]);
-  });
-
-  it("clears request metadata when loading finishes", async () => {
-    const { api, onEvent } = fakeApi();
-    const cdp = new ChromiumCdp(api);
-    await cdp.ensureAttached(31);
-    onEvent.fire({ tabId: 31 }, "Network.requestWillBeSent", {
-      requestId: "finished",
-      request: { url: "https://one.test/api", method: "GET" },
-    });
-    onEvent.fire({ tabId: 31 }, "Network.responseReceived", {
-      requestId: "finished",
-      response: { status: 200 },
-    });
-    onEvent.fire({ tabId: 31 }, "Network.loadingFinished", { requestId: "finished" });
-    onEvent.fire({ tabId: 31 }, "Network.loadingFailed", {
-      requestId: "finished",
-      errorText: "net::ERR_FAILED",
-    });
-    expect(cdp.networkEntriesSince(31, 0, 50, 1000).entries[1].url).toBeUndefined();
   });
 
   it("bounds request metadata and clears it on detach", async () => {
@@ -1285,35 +1052,54 @@ describe("ChromiumCdp", () => {
     expect(api.detach).toHaveBeenCalledTimes(newOwner ? 0 : 1);
   });
 
-  it("does not decide dialogs after control is returned", async () => {
+  it("stops accepting dialogs on a returned tab even when another session keeps CDP attached", async () => {
     const { api, onEvent } = fakeApi();
     let controlled = true;
-    const cdp = new ChromiumCdp(api, { canControlDialog: () => controlled });
+    const cdp = new ChromiumCdp(api, { shouldAutoAcceptDialog: () => controlled });
+    cdp.trackSessionTab("aa11", 1);
+    cdp.trackSessionTab("bb22", 1);
     await cdp.ensureAttached(1);
     onEvent.fire({ tabId: 1 }, "Page.javascriptDialogOpening", {
       type: "confirm",
-      message: "Decision",
+      message: "before return",
     });
-    await vi.waitFor(() => expect(cdp.pendingDialogs()).toHaveLength(1));
-    const id = cdp.pendingDialogs()[0].id;
-    controlled = false;
+    await vi.waitFor(() => expect(cdp.dialogsSince(1, 0)).toHaveLength(1));
     vi.mocked(api.sendCommand).mockClear();
-    await expect(cdp.resolveDialog(id, true)).rejects.toThrow("no longer agent controlled");
+
+    controlled = false;
+    await cdp.releaseSessionTab("aa11", 1);
+    expect(cdp.isAttached(1)).toBe(true);
+    onEvent.fire({ tabId: 1 }, "Page.javascriptDialogOpening", {
+      type: "confirm",
+      message: "after return",
+    });
+    await Promise.resolve();
     expect(api.sendCommand).not.toHaveBeenCalled();
-    onEvent.fire({ tabId: 1 }, "Page.javascriptDialogClosed", { result: false });
-    expect(cdp.dialogsSince(1, 0)[0].handled).toBe("dismissed");
+    expect(cdp.dialogsSince(1, 0)).toHaveLength(1);
+
+    controlled = true;
+    onEvent.fire({ tabId: 1 }, "Page.javascriptDialogOpening", {
+      type: "alert",
+      message: "borrowed again",
+    });
+    await vi.waitFor(() => expect(cdp.dialogsSince(1, 0)).toHaveLength(2));
+    expect(api.sendCommand).toHaveBeenCalledExactlyOnceWith(
+      { tabId: 1 },
+      "Page.handleJavaScriptDialog",
+      { accept: true },
+    );
   });
 
   it("ignores dialog events after detach, including a pending eligibility check", async () => {
     const { api, onEvent } = fakeApi();
     let resolveEligibility!: (value: boolean) => void;
-    const canControlDialog = vi.fn(
+    const shouldAutoAcceptDialog = vi.fn(
       () =>
         new Promise<boolean>((resolve) => {
           resolveEligibility = resolve;
         }),
     );
-    const cdp = new ChromiumCdp(api, { canControlDialog });
+    const cdp = new ChromiumCdp(api, { shouldAutoAcceptDialog });
     await cdp.ensureAttached(1);
     onEvent.fire({ tabId: 1 }, "Page.javascriptDialogOpening", { type: "alert" });
     await cdp.detach(1);
@@ -1321,7 +1107,7 @@ describe("ChromiumCdp", () => {
     await Promise.resolve();
     onEvent.fire({ tabId: 1 }, "Page.javascriptDialogOpening", { type: "alert" });
 
-    expect(canControlDialog).toHaveBeenCalledOnce();
+    expect(shouldAutoAcceptDialog).toHaveBeenCalledOnce();
     expect(api.sendCommand).not.toHaveBeenCalledWith(
       expect.anything(),
       "Page.handleJavaScriptDialog",
@@ -1332,30 +1118,40 @@ describe("ChromiumCdp", () => {
 
   it("does not accept dialogs when the tab's current scope cannot be determined", async () => {
     const { api, onEvent } = fakeApi();
-    const canControlDialog = vi.fn(async () => {
+    const shouldAutoAcceptDialog = vi.fn(async () => {
       throw new Error("tab is gone");
     });
-    const cdp = new ChromiumCdp(api, { canControlDialog });
+    const cdp = new ChromiumCdp(api, { shouldAutoAcceptDialog });
     await cdp.ensureAttached(1);
     vi.mocked(api.sendCommand).mockClear();
 
     onEvent.fire({ tabId: 1 }, "Page.javascriptDialogOpening", { type: "confirm" });
     await Promise.resolve();
 
-    expect(canControlDialog).toHaveBeenCalledWith(1);
+    expect(shouldAutoAcceptDialog).toHaveBeenCalledWith(1);
     expect(api.sendCommand).not.toHaveBeenCalled();
     expect(cdp.dialogsSince(1, 0)).toEqual([]);
   });
 
-  it("ignores a delayed closed event from a detached tab", async () => {
+  it("does not restore dialog state when an acceptance completes after detach", async () => {
     const { api, onEvent } = fakeApi();
     const cdp = new ChromiumCdp(api);
     await cdp.ensureAttached(1);
+    let finishAccept!: () => void;
+    vi.mocked(api.sendCommand).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishAccept = resolve;
+        }),
+    );
+
     onEvent.fire({ tabId: 1 }, "Page.javascriptDialogOpening", { type: "alert" });
     await cdp.detach(1);
-    onEvent.fire({ tabId: 1 }, "Page.javascriptDialogClosed", { result: true });
-    expect(cdp.pendingDialogs()).toEqual([]);
+    finishAccept();
+    await Promise.resolve();
+
     expect(cdp.dialogsSince(1, 0)).toEqual([]);
+    expect(cdp.dialogCursor(1)).toBe(0);
   });
 
   it("detachSession only detaches tabs no other session owns", async () => {
@@ -1556,53 +1352,6 @@ describe("controlled background execution", () => {
       expect.anything(),
     );
     await cdp.detachSession("agent");
-    cdp.dispose();
-  });
-
-  it("resends an owned override that the applied cache still reports active", async () => {
-    const { api } = fakeApi();
-    const cdp = new ChromiumCdp(api);
-    const toggles = () =>
-      vi
-        .mocked(api.sendCommand)
-        .mock.calls.filter(([, method]) => method === "Emulation.setFocusEmulationEnabled")
-        .map(([, , params]) => (params as { enabled: boolean }).enabled);
-    await cdp.acquireBackgroundExecution("agent", 4);
-    await cdp.send(4, "Runtime.evaluate", {});
-    expect(toggles()).toEqual([true]);
-    await cdp.restoreBackgroundExecution("agent", 4);
-    expect(toggles()).toEqual([true, true]);
-    await expect(cdp.restoreBackgroundExecution("other", 4)).rejects.toThrow("not owned");
-    expect(toggles()).toEqual([true, true]);
-    await cdp.releaseSessionTab("agent", 4);
-    expect(toggles()).toEqual([true, true, false]);
-    await expect(cdp.restoreBackgroundExecution("agent", 4)).rejects.toThrow("not owned");
-    expect(toggles()).toEqual([true, true, false]);
-    cdp.dispose();
-  });
-
-  it("still disables on release after a failed resend", async () => {
-    const { api } = fakeApi();
-    const cdp = new ChromiumCdp(api);
-    await cdp.acquireBackgroundExecution("agent", 4);
-    // A passive reader keeps the attachment, so only the disable command can restore focus.
-    cdp.trackSessionTab("reader", 4);
-    vi.mocked(api.sendCommand).mockImplementation(async (_target, method, params) => {
-      if (
-        method === "Emulation.setFocusEmulationEnabled" &&
-        (params as { enabled: boolean }).enabled
-      )
-        throw new Error("resend failed");
-      return {};
-    });
-    await expect(cdp.restoreBackgroundExecution("agent", 4)).rejects.toThrow("resend failed");
-    await cdp.releaseSessionTab("agent", 4);
-    expect(api.sendCommand).toHaveBeenLastCalledWith(
-      { tabId: 4 },
-      "Emulation.setFocusEmulationEnabled",
-      { enabled: false },
-    );
-    expect(api.detach).not.toHaveBeenCalled();
     cdp.dispose();
   });
 });

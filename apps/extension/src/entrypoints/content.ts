@@ -9,9 +9,11 @@ import { createCaptureSuppressController } from "@/content/capture-suppress";
 import { HelpRequestOverlay } from "@/content/HelpRequestOverlay";
 import { createHelpRequestData } from "@/content/help-request";
 import { createInputPassthroughController } from "@/content/input-passthrough";
+import { loginContent } from "@/content/login-assist";
 import overlayCss from "@/content/overlay.css?inline";
 import { OverlayController, shouldShowAgentControlOverlay } from "@/content/overlay-controller";
 import { RecordOverlay } from "@/content/RecordOverlay";
+import { TabIconTinter } from "@/content/tab-icon";
 import {
   type CaptureSuppressAck,
   type CaptureSuppressMessage,
@@ -35,10 +37,12 @@ import {
   isInputPassthroughMessage,
 } from "@/lib/input-passthrough-bridge";
 import { getControlHintsHidden, STORAGE_KEYS } from "@/lib/instance-id";
+import { LOGIN_STEP, type LoginMessage, type LoginState } from "@/lib/login-assist";
 import {
   isOverlayAgentOverlayResetMessage,
   isOverlayAgentStateMessage,
   OVERLAY_AUTOMATION_BYPASS,
+  OVERLAY_MSG_MANUAL_CONTROL,
   OVERLAY_MSG_READY,
   type OverlayAgentOverlayResetMessage,
   type OverlayAgentStateMessage,
@@ -64,7 +68,6 @@ import type {
   BorrowRequestMessage,
   BorrowResponseMessage,
 } from "@/tools/borrow-confirmation";
-import { VIDEO_OVERLAY, VideoOverlayGate, type VideoOverlayMessage } from "@/video/overlay";
 
 // Run at document_end so the overlay does not block first paint. Only attach
 // in the top-level frame so iframes do not double-render overlays.
@@ -72,11 +75,14 @@ export default defineContentScript({
   matches: ["<all_urls>"],
   runAt: "document_end",
   allFrames: false,
+  // overlay.css is already passed to the shadow root via ?inline.
+  cssInjectionMode: "manual",
 
   async main(ctx) {
     if (window.top !== window) return;
 
     const overlays = new OverlayController();
+    const tabIcon = new TabIconTinter();
     let activeRecordRequestId: string | null = null;
     let reactRoot: ReactDOM.Root | null = null;
     let overlayHost: HTMLElement | null = null;
@@ -85,20 +91,7 @@ export default defineContentScript({
     const overlayVersions = new OverlayVersionGate();
     let hostLossReported = false;
     let remountInProgress = false;
-    const videoOverlay = new VideoOverlayGate(
-      async (action) => {
-        const response = await chrome.runtime.sendMessage({ type: VIDEO_OVERLAY, action });
-        if (
-          !response ||
-          response.error ||
-          (response.recording_id !== null && typeof response.recording_id !== "string")
-        )
-          throw new Error(response?.error ?? "Video overlay unavailable");
-        return response;
-      },
-      () => renderAll(),
-      () => waitForRenderedOverlayUpdate(),
-    );
+    let manualRequestPending = false;
 
     // Load the user's control-hints preference up front so an already-active
     // Agent session does not flash the overlay before the stored value lands.
@@ -189,23 +182,29 @@ export default defineContentScript({
 
     function renderReactOverlays(): void {
       const overlayState = overlays.snapshot();
-      const controlVisible =
-        videoOverlay.canRenderControl() && shouldShowAgentControlOverlay(overlayState);
-      const controlOverlayVisible = controlVisible && !activeAgentState?.cooperation;
+      const controlOverlayVisible = shouldShowAgentControlOverlay(overlayState);
+      const manual = overlayState.controlMode === "manual";
+      // The user's login/recording handoff must also suspend the icon timer.
+      tabIcon.apply(
+        overlayState.controlMode === "control" &&
+          !overlayState.controlHintsHidden &&
+          overlayState.activeSessionId !== null &&
+          !overlayState.activeHelp &&
+          !overlayState.activeRecord &&
+          !overlayState.suppressControlAfterRecord,
+        overlayState.activeAgentName,
+      );
       // Leaving control (including help/record UI) must not retain click leases.
-      if (!controlOverlayVisible) inputPassthrough.reset();
+      if (!controlOverlayVisible || manual) inputPassthrough.reset();
       const interactiveOverlayVisible =
         overlayState.borrowRequests.length > 0 ||
         overlayState.activeHelp !== null ||
-        overlayState.activeRecord !== null;
-      const showInteractive = videoOverlay.canRenderInteractive(interactiveOverlayVisible);
-      const cooperationState =
-        controlVisible && !interactiveOverlayVisible ? activeAgentState?.cooperation : undefined;
-      const cardVisible = controlOverlayVisible || !!cooperationState;
-      setOverlayHostHiddenFromAccessibility(!interactiveOverlayVisible && !cardVisible);
+        overlayState.activeRecord !== null ||
+        controlOverlayVisible;
+      setOverlayHostHiddenFromAccessibility(!interactiveOverlayVisible);
       setOverlaySurfaceState(
         controlOverlayVisible,
-        controlOverlayVisible && overlayState.automationBypassCount === 0,
+        controlOverlayVisible && !manual && overlayState.automationBypassCount === 0,
       );
       const root = reactRoot;
       if (!root) return;
@@ -218,20 +217,22 @@ export default defineContentScript({
               React.Fragment,
               null,
               React.createElement(BorrowConfirmationOverlay, {
-                requests: showInteractive ? overlayState.borrowRequests : [],
+                requests: overlayState.borrowRequests,
               }),
-              React.createElement(HelpRequestOverlay, {
-                request: showInteractive ? overlayState.activeHelp : null,
-              }),
-              React.createElement(RecordOverlay, {
-                request: showInteractive ? overlayState.activeRecord : null,
-              }),
+              React.createElement(HelpRequestOverlay, { request: overlayState.activeHelp }),
+              React.createElement(RecordOverlay, { request: overlayState.activeRecord }),
               React.createElement(ControlOverlay, {
-                visible: cardVisible,
-                state: cooperationState,
+                visible: controlOverlayVisible,
                 interrupting: overlayState.interrupting,
                 automationBypass: overlayState.automationBypassCount > 0,
+                manual,
+                takingOver: overlayState.controlMode === "taking-over",
+                agentName: overlayState.activeAgentName,
+                taskName: overlayState.activeTaskName,
+                sessionId: overlayState.activeSessionId,
                 onInterrupt: handleInterrupt,
+                onTakeOver: () => void changeManualControl("take-over"),
+                onReturn: () => void changeManualControl("return"),
               }),
             ),
           ),
@@ -244,18 +245,8 @@ export default defineContentScript({
     }
 
     async function waitForRenderedOverlayUpdate(): Promise<void> {
-      // Background tabs may not receive animation frames. Rendering has already
-      // committed synchronously; the fallback also bounds shutdown/navigation.
-      const frame = () =>
-        new Promise<void>((resolve) => {
-          const timer = window.setTimeout(resolve, 500);
-          window.requestAnimationFrame(() => {
-            window.clearTimeout(timer);
-            resolve();
-          });
-        });
-      await frame();
-      await frame();
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
     }
 
     function clearCurrentAgentSession(): void {
@@ -265,16 +256,20 @@ export default defineContentScript({
     }
 
     function receiveOverlayState(state: OverlayAgentStateMessage): void {
-      if (overlayVersions.admit(state)) {
-        recoverVideoOverlay();
-        applyOverlayState(state);
-      }
+      if (overlayVersions.admit(state)) applyOverlayState(state);
     }
 
     function applyOverlayState(state: OverlayAgentStateMessage): void {
       if (overlays.snapshot().activeSessionId !== state.sessionId) inputPassthrough.reset();
       activeAgentState = state;
-      overlays.applyAgentControlMode(state.sessionId, state.mode);
+      // `undefined` from an older background means "no name"; treat it as null
+      // so a stale label never survives a reconnect.
+      overlays.applyAgentControlMode(
+        state.sessionId,
+        state.mode,
+        state.agentName ?? null,
+        state.taskName ?? null,
+      );
       renderAll();
     }
 
@@ -282,6 +277,7 @@ export default defineContentScript({
       const activeSessionId = overlays.snapshot().activeSessionId;
       if (activeSessionId && activeSessionId !== sessionId) return;
       inputPassthrough.reset();
+      tabIcon.clear();
       const previousHelp = overlays.resetAgentOverlays(sessionId);
       if (previousHelp) {
         void sendHelpFinish(previousHelp.id, "cancelled");
@@ -308,8 +304,23 @@ export default defineContentScript({
       });
     }
 
+    async function changeManualControl(action: "take-over" | "return") {
+      const sessionId = overlays.snapshot().activeSessionId;
+      if (!sessionId || manualRequestPending) return;
+      manualRequestPending = true;
+      try {
+        await chrome.runtime.sendMessage({ kind: OVERLAY_MSG_MANUAL_CONTROL, sessionId, action });
+      } catch (err) {
+        console.warn("[bsk overlay] manual control request failed", err);
+      } finally {
+        manualRequestPending = false;
+      }
+    }
+
+    const login = loginContent(overlays, renderAll);
     const onMessage = (
       message:
+        | LoginMessage
         | BorrowRequestMessage
         | BorrowCancelMessage
         | HelpRequestMessage
@@ -324,20 +335,26 @@ export default defineContentScript({
         | OverlayAutomationBypassMessage,
       _sender: chrome.runtime.MessageSender,
       sendResponse: (
-        response: BorrowResponseMessage | HelpAckMessage | CaptureSuppressAck | InputPassthroughAck,
+        response:
+          | BorrowResponseMessage
+          | HelpAckMessage
+          | CaptureSuppressAck
+          | InputPassthroughAck
+          | LoginState,
       ) => void,
     ) => {
-      if ((message as { type?: string }).type === VIDEO_OVERLAY) {
-        void videoOverlay.set((message as unknown as VideoOverlayMessage).recording_id).then(() => {
-          const state = overlays.snapshot();
-          (sendResponse as (value: unknown) => void)({
-            interactive:
-              state.borrowRequests.length > 0 ||
-              state.activeHelp !== null ||
-              state.activeRecord !== null,
-          });
-        });
-        return true;
+      if (
+        message &&
+        typeof message === "object" &&
+        "type" in message &&
+        message.type === LOGIN_STEP
+      ) {
+        try {
+          sendResponse(login.receive(message));
+        } catch {
+          sendResponse("blocked");
+        }
+        return false;
       }
       if (isCaptureSuppressMessage(message)) {
         return captureSuppress.handleMessage(message, sendResponse);
@@ -347,7 +364,6 @@ export default defineContentScript({
       }
 
       if (isRecordStartMessage(message)) {
-        recoverVideoOverlay();
         activeRecordRequestId = message.requestId;
         overlays.setAgentRecordRequest({
           id: message.requestId,
@@ -413,7 +429,6 @@ export default defineContentScript({
       }
 
       if (isHelpRequestMessage(message)) {
-        recoverVideoOverlay();
         const helpMsg = message as HelpRequestMessage;
         const previousHelp = mountHelpRequest(helpMsg);
         if (previousHelp && previousHelp.id !== helpMsg.requestId) {
@@ -425,7 +440,6 @@ export default defineContentScript({
       }
 
       if (message.type === "borrow-request") {
-        recoverVideoOverlay();
         let responded = false;
         const respond = (allowed: boolean, timedOut = false) => {
           if (responded) return;
@@ -548,34 +562,8 @@ export default defineContentScript({
       }
     }
 
-    function refreshVideoOverlay(): void {
-      // Prerendered documents are not the captured page. Discover their state
-      // on activation, when the bridge can validate the active document.
-      if ((document as Document & { prerendering?: boolean }).prerendering) return;
-      void videoOverlay
-        .initialize()
-        .then(() => videoOverlay.clean())
-        .catch((error) => {
-          console.debug(
-            "[bsk overlay] video discovery failed; will retry on activation or request",
-            error,
-          );
-        });
-    }
-
-    function recoverVideoOverlay(): void {
-      if (videoOverlay.needsDiscovery()) refreshVideoOverlay();
-    }
-
-    const onPageActivated = () => {
-      refreshVideoOverlay();
-      void requestOverlayState();
-    };
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) onPageActivated();
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") recoverVideoOverlay();
+      if (event.persisted) void requestOverlayState();
     };
 
     // Live-apply popup toggles of the control-hints preference.
@@ -592,14 +580,11 @@ export default defineContentScript({
     chrome.storage.onChanged.addListener(onStorageChange);
 
     ui.mount();
+    window.addEventListener("pagehide", login.clear);
     chrome.runtime.onMessage.addListener(onMessage);
-    // Start the handshake after mounting/listening; it never delays page setup.
-    refreshVideoOverlay();
     void requestOverlayState();
 
     window.addEventListener("pageshow", onPageShow);
-    document.addEventListener("prerenderingchange", onPageActivated);
-    document.addEventListener("visibilitychange", onVisibilityChange);
 
     const hostObserver = new MutationObserver(() => {
       const connected = overlayHost?.isConnected ?? false;
@@ -623,14 +608,14 @@ export default defineContentScript({
     hostObserver.observe(document.documentElement, { childList: true, subtree: false });
 
     ctx.onInvalidated(() => {
-      videoOverlay.dispose();
+      window.removeEventListener("pagehide", login.clear);
+      login.clear();
+      tabIcon.clear();
       inputPassthrough.reset();
       hostObserver.disconnect();
       chrome.runtime.onMessage.removeListener(onMessage);
       chrome.storage.onChanged.removeListener(onStorageChange);
       window.removeEventListener("pageshow", onPageShow);
-      document.removeEventListener("prerenderingchange", onPageActivated);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
       activeRecordRequestId = null;
     });
   },

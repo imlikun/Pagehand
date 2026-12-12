@@ -13,6 +13,17 @@ export interface OverlayState {
   controlMode: OverlayMode;
   automationBypassCount: number;
   /**
+   * Display name of the client controlling this window (`Codex`, …), or
+   * `null` when the client sent none. Cleared with `activeSessionId` so a
+   * finished session never leaves a stale name behind.
+   */
+  activeAgentName: string | null;
+  /**
+   * Task name of the controlling session (`ph session start --name`), or
+   * `null` when the client sent none. Cleared with `activeSessionId`.
+   */
+  activeTaskName: string | null;
+  /**
    * After record Finish/Stop clears `activeRecord`, the session is still
    * alive until CLI `session.stop`. Suppress the control mask for that gap
    * so 「Agent 正在控制」does not flash between RecordOverlay and teardown.
@@ -20,8 +31,8 @@ export interface OverlayState {
   suppressControlAfterRecord: boolean;
   /**
    * User preference (chrome.storage, toggled from the popup): hide the
-   * control hints — status card, orange glow, and the fallback input
-   * blocker. Not session state; survives overlay resets.
+   * control hints — status pill, orange glow, and the input blocker that
+   * comes with them. Not session state; survives overlay resets.
    */
   controlHintsHidden: boolean;
 }
@@ -41,6 +52,8 @@ export class OverlayController {
     activeSessionId: null,
     controlMode: "hidden",
     automationBypassCount: 0,
+    activeAgentName: null,
+    activeTaskName: null,
     suppressControlAfterRecord: false,
     controlHintsHidden: false,
   };
@@ -54,7 +67,12 @@ export class OverlayController {
   }
 
   isControlVisible(): boolean {
-    return this.state.activeSessionId !== null && this.state.controlMode === "control";
+    return (
+      this.state.activeSessionId !== null &&
+      (this.state.controlMode === "control" ||
+        this.state.controlMode === "taking-over" ||
+        this.state.controlMode === "manual")
+    );
   }
 
   addBorrowRequest(request: BorrowRequestData): void {
@@ -68,28 +86,45 @@ export class OverlayController {
     this.state.borrowRequests = this.state.borrowRequests.filter((r) => r.id !== requestId);
   }
 
-  activateAgentSession(sessionId: string): void {
+  activateAgentSession(
+    sessionId: string,
+    agentName: string | null = null,
+    taskName: string | null = null,
+  ): void {
     this.state.activeSessionId = sessionId;
     this.state.interrupting = false;
     this.state.controlMode = "control";
+    this.state.activeAgentName = agentName;
+    this.state.activeTaskName = taskName;
   }
 
-  applyAgentControlMode(sessionId: string | null, mode: OverlayMode): void {
+  applyAgentControlMode(
+    sessionId: string | null,
+    mode: OverlayMode,
+    agentName: string | null = null,
+    taskName: string | null = null,
+  ): void {
     if (mode === "control" && sessionId) {
       this.state.activeSessionId = sessionId;
       this.state.interrupting = false;
       this.state.controlMode = "control";
+      this.state.activeAgentName = agentName;
+      this.state.activeTaskName = taskName;
       return;
     }
-    if ((mode === "interrupting" || mode === "paused") && sessionId) {
+    if (mode !== "hidden" && sessionId) {
       this.state.activeSessionId = sessionId;
       this.state.interrupting = mode === "interrupting";
       this.state.controlMode = mode;
+      this.state.activeAgentName = agentName;
+      this.state.activeTaskName = taskName;
       return;
     }
     this.state.activeSessionId = null;
     this.state.interrupting = false;
     this.state.controlMode = "hidden";
+    this.state.activeAgentName = null;
+    this.state.activeTaskName = null;
   }
 
   setInterrupting(interrupting: boolean): void {
@@ -153,6 +188,7 @@ export class OverlayController {
       activeSessionId: null,
       controlMode: "hidden",
       automationBypassCount: 0,
+      activeAgentName: null,
       suppressControlAfterRecord: false,
     };
     return previousHelp;
@@ -163,7 +199,9 @@ export class OverlayController {
 export function shouldShowAgentControlOverlay(state: OverlayState): boolean {
   return (
     state.controlVisible &&
-    !state.controlHintsHidden &&
+    (!state.controlHintsHidden ||
+      state.controlMode === "manual" ||
+      state.controlMode === "taking-over") &&
     !state.suppressControlAfterRecord &&
     state.activeHelp === null &&
     state.activeRecord === null

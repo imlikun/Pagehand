@@ -2,8 +2,6 @@ import { AGENT_WINDOW_HOME, type AgentWindowApi, chromeAgentWindowApi } from "./
 import { RefStore } from "./ref-store";
 
 export interface SessionContext {
-  /** Incognito sessions cannot borrow user tabs. Absent means a normal window. */
-  incognito?: boolean;
   /** Remote connections retain dedicated windows, with explicit page ownership. */
   remote?: boolean;
   sessionId: string;
@@ -18,9 +16,19 @@ export interface SessionContext {
   agentCreatedTabs: Set<number>;
   /** Observed same-window popups: controllable, but preserved by session stop. */
   observedTabs?: Set<number>;
-  /** Unclassified arrivals and failed external moves must not become implicit tool targets. */
-  pendingRoutingTabs?: Set<number>;
   createdAtMs: number;
+  /**
+   * Client display name captured at `tool.session_start` (`Codex`,
+   * `WorkBuddy`, …). Rendered in this window's control hints; absent when
+   * the client did not send one.
+   */
+  agentName?: string;
+  /**
+   * Task name captured at `tool.session_start` (`ph session start --name`).
+   * Shown next to the agent label so parallel agent tasks stay
+   * distinguishable; absent when the client did not send one.
+   */
+  taskName?: string;
 }
 
 /** Whether this session has explicitly claimed control of `tabId`. */
@@ -51,12 +59,14 @@ export interface SessionManagerOptions {
 
 /** Options for starting a session's Agent Window. */
 export interface SessionStartOptions {
-  /** Use Chrome's shared incognito browsing session. */
-  incognito?: boolean;
   /** Optional Agent Window outer size in CSS pixels. */
   size?: { width: number; height: number };
-  /** Background by default; true explicitly opens the window in front. */
+  /** Defaults to true so existing clients keep visible Agent Windows. */
   focused?: boolean;
+  /** Client display name echoed in this window's control hints. */
+  agentName?: string;
+  /** Optional task name echoed in this window's control hints. */
+  taskName?: string;
   /** Cancellation for the transactional Agent Window startup sequence. */
   signal?: AbortSignal;
 }
@@ -259,16 +269,18 @@ export class SessionManager {
 
     let windowId: number | null = null;
     const agentCreatedTabs = new Set<number>();
+    // Hoisted so the cleanup path below can label the retained context too.
+    const { agentName, taskName } = opts;
     try {
-      const { signal: _signal, ...createOptions } = opts;
+      const {
+        signal: _signal,
+        agentName: _agentName,
+        taskName: _taskName,
+        ...createOptions
+      } = opts;
       const created = await this.agentWindow.create(AGENT_WINDOW_HOME, createOptions);
       windowId = created.windowId;
       for (const tabId of created.initialTabIds) agentCreatedTabs.add(tabId);
-      if (opts.incognito && !created.incognito) {
-        throw new Error(
-          "The browser did not create an incognito Agent Window; session start refused.",
-        );
-      }
       throwIfSessionStartAborted(opts.signal);
       const homeTabId = await this.agentWindow.ensureActiveTab(
         windowId,
@@ -279,7 +291,6 @@ export class SessionManager {
       throwIfSessionStartAborted(opts.signal);
 
       const ctx: SessionContext = {
-        incognito: created.incognito ?? false,
         ...(this.remote() ? { remote: true } : {}),
         sessionId,
         agentWindowId: windowId,
@@ -290,6 +301,8 @@ export class SessionManager {
         // them by their concrete Chrome tab id.
         agentCreatedTabs,
         createdAtMs: this.now(),
+        ...(agentName ? { agentName } : {}),
+        ...(taskName ? { taskName } : {}),
       };
       this.sessions.set(sessionId, ctx);
       this.windowIndex.set(windowId, sessionId);
@@ -302,7 +315,6 @@ export class SessionManager {
           // The daemon may retry stop after a failed startup rollback. Retain
           // the exact window handle until closure is confirmed.
           const pending: SessionContext = {
-            incognito: opts.incognito ?? false,
             ...(this.remote() ? { remote: true } : {}),
             sessionId,
             agentWindowId: windowId,
@@ -310,6 +322,8 @@ export class SessionManager {
             borrowedTabs: new Map(),
             agentCreatedTabs,
             createdAtMs: this.now(),
+            ...(agentName ? { agentName } : {}),
+            ...(taskName ? { taskName } : {}),
           };
           this.sessions.set(sessionId, pending);
           this.windowIndex.set(windowId, sessionId);
@@ -336,19 +350,8 @@ export class SessionManager {
     if (!options.dropOnly) {
       await this.agentWindow.remove(ctx.agentWindowId);
     }
-    if (this.sessions.get(sessionId) === ctx) this.release(sessionId);
-    return ctx;
-  }
-
-  /** End ownership synchronously, without moving or closing any browser page. */
-  release(sessionId: string): SessionContext | null {
-    const ctx = this.sessions.get(sessionId);
-    if (!ctx) return null;
     this.sessions.delete(sessionId);
     this.windowIndex.delete(ctx.agentWindowId);
-    for (const [tabId, owner] of this.borrowReservations) {
-      if (owner === sessionId) this.borrowReservations.delete(tabId);
-    }
     return ctx;
   }
 

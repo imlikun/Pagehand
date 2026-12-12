@@ -33,9 +33,10 @@ export default defineConfig({
   outDir: "dist",
   modules: ["@wxt-dev/module-react"],
   manifest: {
-    name: "BrowserSkill",
+    name: "Pagehand",
+    short_name: "Pagehand",
     description:
-      "Let AI agents use your logged-in browser in a separate Agent Window—without interrupting your work. Powered by the bsk CLI.",
+      "和 AI 助手一起用浏览器。橙色标记告诉你谁在操作，随时可以接管和交还。登录时由你选账号，回到目标页后助手继续。",
     // Flat debugger sessions are required to address out-of-process iframes.
     minimum_chrome_version: "125",
     permissions: [
@@ -45,7 +46,6 @@ export default defineConfig({
       "downloads",
       "idle",
       "notifications",
-      "offscreen",
       "scripting",
       "tabs",
       "tabGroups",
@@ -55,18 +55,18 @@ export default defineConfig({
     ],
     host_permissions: ["<all_urls>"],
     icons: {
-      16: "icon/logo.png",
-      32: "icon/logo.png",
-      48: "icon/logo.png",
-      128: "icon/logo.png",
+      16: "icon/16.png",
+      32: "icon/32.png",
+      48: "icon/48.png",
+      128: "icon/128.png",
     },
     action: {
-      default_title: "BrowserSkill",
+      default_title: "Pagehand",
       default_icon: {
-        16: "icon/logo.png",
-        32: "icon/logo.png",
-        48: "icon/logo.png",
-        128: "icon/logo.png",
+        16: "icon/16.png",
+        32: "icon/32.png",
+        48: "icon/48.png",
+        128: "icon/128.png",
       },
     },
   },

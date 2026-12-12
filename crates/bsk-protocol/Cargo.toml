@@ -16,9 +16,7 @@ documentation = "https://docs.rs/bsk-protocol"
 serde = { workspace = true }
 serde_json = { workspace = true }
 semver = { workspace = true }
-# Rows keep column order on the wire and in CLI output.
-indexmap = { version = "2", features = ["serde"] }
-schemars = { workspace = true, features = ["indexmap2"] }
+schemars = { workspace = true }
 thiserror = { workspace = true }
 
 [[bin]]

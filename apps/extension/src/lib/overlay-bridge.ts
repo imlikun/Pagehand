@@ -17,6 +17,7 @@
 export const OVERLAY_MSG_WHO_AM_I = "overlay.who_am_i";
 export const OVERLAY_MSG_READY = "overlay.ready";
 export const OVERLAY_MSG_INTERRUPT = "overlay.interrupt";
+export const OVERLAY_MSG_MANUAL_CONTROL = "overlay.manual_control";
 
 /**
  * WXT shadow-host element name (`createShadowRootUi({ name })`) and the marker
@@ -63,7 +64,13 @@ export interface OverlayReadyRequest {
   kind: typeof OVERLAY_MSG_READY;
 }
 
-export type OverlayMode = "control" | "interrupting" | "paused" | "hidden";
+export type OverlayMode =
+  | "control"
+  | "interrupting"
+  | "paused"
+  | "taking-over"
+  | "manual"
+  | "hidden";
 
 /** Background → content: complete, authoritative control-overlay state. */
 export const OVERLAY_AGENT_STATE = "bh-agent-overlay-state";
@@ -79,10 +86,20 @@ export interface OverlayVersion {
 }
 
 export interface OverlayAgentStateMessage extends OverlayVersion {
-  cooperation?: import("@/cooperation/types").CooperationView;
   type: typeof OVERLAY_AGENT_STATE;
   sessionId: string | null;
   mode: OverlayMode;
+  /**
+   * Display name of the client that owns this window's session, e.g.
+   * `Codex`. `null` when the client sent none — the overlay then shows a
+   * generic label plus the session id.
+   */
+  agentName: string | null;
+  /**
+   * Task name of the session (`ph session start --name`), or `null` when the
+   * client sent none. Shows parallel agent tasks apart at a glance.
+   */
+  taskName: string | null;
 }
 
 export interface OverlayInterruptRequest {
@@ -92,6 +109,12 @@ export interface OverlayInterruptRequest {
 
 export interface OverlayInterruptResponse {
   ok: boolean;
+}
+
+export interface OverlayManualControlRequest {
+  kind: typeof OVERLAY_MSG_MANUAL_CONTROL;
+  sessionId: string;
+  action: "take-over" | "return";
 }
 
 /** Background → content: temporarily disable overlay click blocker for CDP clicks. */
@@ -165,6 +188,8 @@ export function isOverlayAgentStateMessage(message: unknown): message is Overlay
     type?: unknown;
     sessionId?: unknown;
     mode?: unknown;
+    agentName?: unknown;
+    taskName?: unknown;
     epoch?: unknown;
     generation?: unknown;
   };
@@ -174,9 +199,23 @@ export function isOverlayAgentStateMessage(message: unknown): message is Overlay
     (candidate.mode === "control" ||
       candidate.mode === "interrupting" ||
       candidate.mode === "paused" ||
+      candidate.mode === "taking-over" ||
+      candidate.mode === "manual" ||
       candidate.mode === "hidden") &&
+    // Older backgrounds omit the field; treat that as "no name".
+    (candidate.agentName === undefined ||
+      typeof candidate.agentName === "string" ||
+      candidate.agentName === null) &&
+    // Older backgrounds omit the field; treat that as "no task".
+    (candidate.taskName === undefined ||
+      typeof candidate.taskName === "string" ||
+      candidate.taskName === null) &&
     isOverlayVersion(candidate)
   );
 }
 
-export type OverlayMessage = OverlayWhoAmIRequest | OverlayReadyRequest | OverlayInterruptRequest;
+export type OverlayMessage =
+  | OverlayWhoAmIRequest
+  | OverlayReadyRequest
+  | OverlayInterruptRequest
+  | OverlayManualControlRequest;

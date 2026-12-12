@@ -1,6 +1,5 @@
 import { i18n } from "@browser-skill/i18n";
 import { ChromiumCdp } from "@/browser-driver/chromium-cdp";
-import { attachCooperation } from "@/cooperation/browser-bridge";
 import { LocalDebugArchive } from "@/debug/archive";
 import { attachDebugBridge } from "@/debug/bridge";
 import { DebugManager } from "@/debug/manager";
@@ -8,7 +7,6 @@ import { getAuditEnabled } from "@/lib/audit";
 import { attachAuditBridge } from "@/lib/audit-bridge";
 import { ConnectionController } from "@/lib/connection-controller";
 import { watchDaemonConnection } from "@/lib/daemon-connection-preference";
-import { attachDaemonUpgradeNotice } from "@/lib/daemon-upgrade-notice";
 import { startHeartbeat } from "@/lib/heartbeat";
 import {
   getConnectionEnabled,
@@ -21,6 +19,7 @@ import {
   OVERLAY_AGENT_STATE,
   OVERLAY_AUTOMATION_BYPASS,
   OVERLAY_MSG_INTERRUPT,
+  OVERLAY_MSG_MANUAL_CONTROL,
   OVERLAY_MSG_READY,
   OVERLAY_MSG_WHO_AM_I,
   type OverlayAgentStateMessage,
@@ -36,11 +35,10 @@ import { attachSessionsLiveFlag } from "@/lib/sessions-live-flag";
 import { captureTaskPreview, focusTask } from "@/lib/task-preview";
 import { attachUiChannel } from "@/lib/ui-channel";
 import { attachLongScreenshot } from "@/long-screenshot/background";
-import { AgentWindowTabGroups } from "@/session-manager/agent-window-tab-group";
 import { createDisconnectCleanup } from "@/session-manager/disconnect-cleanup";
 import { attachSessionEventHandler } from "@/session-manager/event-handler";
 import { isAgentControlledTab, SessionManager } from "@/session-manager/manager";
-import { AgentWindowRouting } from "@/session-manager/window-routing";
+import { NativeTabMarker } from "@/session-manager/native-tab-marker";
 import {
   attachBorrowNotificationButtonHandler,
   attachBorrowNotificationClickHandler,
@@ -50,26 +48,19 @@ import {
   requestBorrowConfirmation,
 } from "@/tools/borrow-confirmation";
 import { ToolDispatcher } from "@/tools/dispatcher";
-import { hasActiveHelp } from "@/tools/human-loop";
 import {
   attachRecordFinishListener,
   attachRecordQueryListener,
   attachRecordStepListener,
-  clearRecordingForSession,
-  hasActiveRecording,
   type RecordRuntimeDeps,
 } from "@/tools/record";
-import { cdpBlockedUrlReason, chromeTabsApi } from "@/tools/shared";
+import { chromeTabsApi } from "@/tools/shared";
 import { chromeTabMutationApi } from "@/tools/tabs";
 import { detectBrowserMeta } from "@/transport/handshake";
 import { watchRemoteAuthorization } from "@/transport/remote-authorization";
 import { type RemoteEndpoint, remoteSocket } from "@/transport/remote-endpoint";
 import type { Transport } from "@/transport/transport";
 import { WSTransport } from "@/transport/ws-transport";
-import { attachVideoBridge } from "@/video/bridge";
-import { BrowserVideoHost } from "@/video/host";
-import { VideoManager } from "@/video/manager";
-import { VIDEO_OVERLAY } from "@/video/overlay";
 
 export default defineBackground(() => {
   const controller = new ConnectionController();
@@ -92,130 +83,59 @@ export default defineBackground(() => {
     },
   });
   const sessions = new SessionManager({ remote: () => remoteEndpoint !== null });
-  const windowTabGroups = new AgentWindowTabGroups(sessions);
-  // Capture the original owner before cooperation releases a detached page.
-  attachSessionEventHandler({
-    manager: sessions,
-    transport,
-    cdp: {
-      detachSession: (id) => cdp.detachSession(id),
-      releaseSessionTab: (id, tabId) => cdp.releaseSessionTab(id, tabId),
-    },
-    onSessionReleased: (ctx) => {
-      dispatcher.cancelSession(ctx.sessionId);
-      cooperation.release(ctx.sessionId);
-      clearRecordingForSession(ctx.sessionId);
-    },
-    onSessionsChanged: onOverlaySessionStateChanged,
-  });
-  const cooperation = attachCooperation(
-    sessions,
-    (tabId) => {
-      void chrome.tabs
-        .get(tabId)
-        .then((tab) => pushOverlayStateForTab(tabId, tab.windowId))
-        .catch(() => {});
-    },
-    (sessionId, idleProtected) => {
-      try {
-        transport.send({
-          event: "session.activity",
-          payload: { session_id: sessionId, idle_protected: idleProtected },
-        });
-      } catch {
-        /* Disconnect cleanup ends the owning sessions. */
-      }
-    },
-  );
-  // Default collaboration is always present; only explicit help or recording
-  // suspends routing of unrelated tabs out of the task window.
-  const windowRouting = new AgentWindowRouting(
-    sessions,
-    chrome,
-    (id) => hasActiveHelp(id) || hasActiveRecording(id),
-  );
   attachLongScreenshot({
     isTabBusy: (tabId) => sessions.list().some((session) => isAgentControlledTab(session, tabId)),
   });
   attachAuditBridge(controller, transport);
   const cdp = new ChromiumCdp(undefined, {
-    onDocumentChanged: (tabId) => {
-      sessions.invalidateTabRefs(tabId);
-      cooperation.invalidate(tabId);
-    },
-    canControlDialog: async (tabId) => {
+    onDocumentChanged: (tabId) => sessions.invalidateTabRefs(tabId),
+    shouldAutoAcceptDialog: async (tabId) => {
       const tab = await chrome.tabs.get(tabId);
       const session = sessions.findByWindowId(tab.windowId);
-      return session !== null && isAgentControlledTab(session, tabId);
+      if (!session || (session.remote && !isAgentControlledTab(session, tabId))) return false;
+      const mode = controlModes.get(session.sessionId);
+      return mode !== "taking-over" && mode !== "manual";
     },
   });
   const debug = new DebugManager(sessions, cdp, chrome.tabs, Date.now, new LocalDebugArchive());
   attachDebugBridge(sessions, debug);
-  const videoHost = new BrowserVideoHost();
-  let upgradeNotice: ReturnType<typeof attachDaemonUpgradeNotice> | undefined;
-  const video = new VideoManager({
-    sessions,
-    cdp,
-    tabs: chromeTabsApi,
-    host: videoHost,
-    owner: () => requestedConnection?.key ?? "unavailable",
-    overlay: async (tabId, recordingId) => {
-      try {
-        // Another content script can receive messages before the overlay script
-        // mounts, resolving undefined instead of reporting a missing receiver.
-        // The overlay stays hidden until its own video handshake completes.
-        return (
-          (await chrome.tabs.sendMessage(
-            tabId,
-            { type: VIDEO_OVERLAY, recording_id: recordingId },
-            { frameId: 0 },
-          )) ?? {}
-        );
-      } catch (error) {
-        // Error pages, downloads and PDF viewers may have no content script.
-        // A receiving script must confirm a clean paint; absent scripts have no overlay.
-        const tab = await chrome.tabs.get(tabId);
-        if (
-          !recordingId ||
-          tab.url === "about:blank" ||
-          (error instanceof Error && error.message.includes("Receiving end does not exist"))
-        )
-          return {};
-        throw error;
-      }
-    },
-    changed: () => {
-      upgradeNotice?.refresh();
-    },
-  });
-  upgradeNotice = attachDaemonUpgradeNotice({
-    controller,
-    connectionKey: () => requestedConnection?.key ?? "unavailable",
-    isRecording: () => video.isRecording(),
-  });
-  attachVideoBridge(video, videoHost, (sessionId) => handleOverlayInterrupt(transport, sessionId));
-  chrome.webNavigation.onBeforeNavigate.addListener((details) => {
-    if (details.frameId !== 0) return;
-    if (cdpBlockedUrlReason(details.url))
-      void video.stopTab(details.tabId, "capture_failed").catch(() => {});
-    else void video.navigationStarted(details.tabId, details.timeStamp).catch(() => {});
-  });
-  chrome.webNavigation.onCompleted.addListener((details) => {
-    if (details.frameId === 0)
-      void video.navigationSettled(details.tabId, details.timeStamp).catch(() => {});
-  });
-  chrome.webNavigation.onErrorOccurred.addListener((details) => {
-    if (details.frameId === 0)
-      void video.navigationSettled(details.tabId, details.timeStamp).catch(() => {});
-  });
   chrome.debugger.onDetach.addListener((source) => {
     if (source.tabId !== undefined) debug.stopTab(source.tabId, "debugger_detached");
-    if (source.tabId !== undefined)
-      void video.stopTab(source.tabId, "debugger_detached").catch(() => {});
   });
   const sessionsLive = attachSessionsLiveFlag({ manager: sessions });
   const popupSnapshotRefreshers = new Set<() => void>();
   const controlModes = new Map<string, OverlayMode>();
+  /**
+   * Native tab markers are built on first use, not at worker start. Turbo
+   * can expose `chrome.tabGroups` a moment after the service worker begins
+   * executing, so probing the API during module evaluation leaves the
+   * marker permanently disabled for that worker incarnation.
+   */
+  let nativeTabMarker: NativeTabMarker | undefined;
+  function getNativeTabMarker(): NativeTabMarker | undefined {
+    if (nativeTabMarker) return nativeTabMarker;
+    if (
+      typeof chrome.tabs.group !== "function" ||
+      typeof chrome.tabs.ungroup !== "function" ||
+      typeof chrome.tabGroups?.update !== "function"
+    ) {
+      return undefined;
+    }
+    nativeTabMarker = new NativeTabMarker(chrome, (tabId, windowId) => {
+      const ctx = sessions.findByWindowId(windowId);
+      return (
+        ctx !== null &&
+        !sessions.isWindowCloseExpected(ctx) &&
+        (controlModes.get(ctx.sessionId) ?? "control") === "control" &&
+        isAgentControlledTab(ctx, tabId)
+      );
+    });
+    return nativeTabMarker;
+  }
+
+  const removeNativeTabMarker = async (tabId: number) => {
+    await getNativeTabMarker()?.remove(tabId);
+  };
 
   watchRemoteAuthorization();
   const daemonPort = watchDaemonConnection(
@@ -266,6 +186,8 @@ export default defineBackground(() => {
         type: OVERLAY_AGENT_STATE,
         sessionId: null,
         mode: "hidden",
+        agentName: null,
+        taskName: null,
         ...nextOverlayVersion(),
       };
     }
@@ -273,6 +195,11 @@ export default defineBackground(() => {
       type: OVERLAY_AGENT_STATE,
       sessionId: ctx.sessionId,
       mode: controlModes.get(ctx.sessionId) ?? "control",
+      // Each Agent Window carries the label of the client that created its
+      // session, so two agents on two windows stay distinguishable.
+      agentName: ctx.agentName ?? null,
+      // The task name tells two tasks of the same client apart.
+      taskName: ctx.taskName ?? null,
       ...nextOverlayVersion(),
     };
   }
@@ -285,16 +212,14 @@ export default defineBackground(() => {
   function overlayStateForTab(tabId?: number, windowId?: number): OverlayAgentStateMessage {
     if (typeof tabId === "number" && typeof windowId === "number") {
       const ctx = sessions.findByWindowId(windowId);
-      if (ctx && isAgentControlledTab(ctx, tabId))
-        return {
-          ...overlayStateForWindow(windowId),
-          cooperation: cooperation.view(tabId),
-        };
+      if (ctx && isAgentControlledTab(ctx, tabId)) return overlayStateForWindow(windowId);
     }
     return {
       type: OVERLAY_AGENT_STATE,
       sessionId: null,
       mode: "hidden",
+      agentName: null,
+      taskName: null,
       ...nextOverlayVersion(),
     };
   }
@@ -312,6 +237,8 @@ export default defineBackground(() => {
 
   async function pushOverlayStateForTab(tabId: number, windowId?: number): Promise<void> {
     const state = overlayStateForTab(tabId, windowId);
+    if (state.mode === "control") void getNativeTabMarker()?.sync(tabId);
+    else void getNativeTabMarker()?.remove(tabId);
     await pushOverlayStateToTab(tabId, state);
   }
 
@@ -333,17 +260,17 @@ export default defineBackground(() => {
   }
 
   function onOverlaySessionStateChanged(): void {
-    windowTabGroups.sync();
-    cooperation.syncSessions();
-    windowRouting.sync();
     debug.sync();
-    video.sync();
     void sessionsLive.syncFromManager();
     const liveSessionIds = new Set(sessions.list().map((ctx) => ctx.sessionId));
     for (const sessionId of controlModes.keys()) {
-      if (!liveSessionIds.has(sessionId)) controlModes.delete(sessionId);
+      if (!liveSessionIds.has(sessionId)) {
+        controlModes.delete(sessionId);
+        dispatcher.clearManualControl(sessionId);
+      }
     }
     pushAllAgentOverlayStates();
+    getNativeTabMarker()?.syncOwned();
     for (const refresh of popupSnapshotRefreshers) refresh();
   }
 
@@ -351,6 +278,17 @@ export default defineBackground(() => {
     const ctx = sessions.get(sessionId);
     if (!ctx) return;
     setControlMode(sessionId, "control");
+  }
+
+  function reportManualHold(sessionId: string, held: boolean): void {
+    try {
+      transport.send({
+        event: "session.activity",
+        payload: { session_id: sessionId, manual_hold: held },
+      });
+    } catch (err) {
+      console.debug("[bsk] could not report manual control activity", err);
+    }
   }
 
   function pushOverlayStateForAgentWindow(windowId: number): void {
@@ -373,14 +311,8 @@ export default defineBackground(() => {
     if (!sessions.findByWindowId(tab.windowId)) return;
     void pushOverlayStateForTab(tab.id, tab.windowId);
   });
-  chrome.tabs.onAttached.addListener((tabId, { newWindowId }) => {
-    // Reconcile again after Chrome finishes the move; editing a group or
-    // messaging a page can fail transiently while it is being dragged.
-    void pushOverlayStateForTab(tabId, newWindowId);
-    windowTabGroups.sync();
-  });
   chrome.tabs.onDetached.addListener((tabId) => {
-    void video.stopTab(tabId, "session_ended").catch(() => {});
+    void getNativeTabMarker()?.remove(tabId);
     debug.releaseTab(tabId);
     const releasedSessionIds = sessions.releaseObservedTab(tabId);
     if (releasedSessionIds.length > 0) void pushOverlayStateForTab(tabId);
@@ -390,7 +322,7 @@ export default defineBackground(() => {
         .catch((error) => console.debug("[bsk] observed tab release failed", error));
   });
   chrome.tabs.onRemoved.addListener((tabId, removeInfo) => {
-    void video.stopTab(tabId, "tab_closed").catch(() => {});
+    void getNativeTabMarker()?.remove(tabId);
     debug.stopTab(tabId, "tab_closed");
     sessions.forgetClosedTab(tabId, { isWindowClosing: removeInfo.isWindowClosing });
     debug.sync();
@@ -407,6 +339,7 @@ export default defineBackground(() => {
       cdp,
       tabManagement: { tabs: chromeTabMutationApi },
       tabsQuery: chromeTabsApi,
+      removeNativeTabMarker,
     },
     onSessionsChanged: onOverlaySessionStateChanged,
   });
@@ -449,9 +382,7 @@ export default defineBackground(() => {
   });
   void interactionPreferences.readyOrFallback();
   const dispatcher = new ToolDispatcher({
-    cooperation,
     debug,
-    video,
     interactionPreferences,
     transport,
     sessions,
@@ -459,9 +390,8 @@ export default defineBackground(() => {
     recording: recordDeps,
     onSessionsChanged: onOverlaySessionStateChanged,
     onBrowserControlResumed,
+    removeNativeTabMarker,
     onAgentTabClaimed: (tabId, windowId) => {
-      windowTabGroups.sync();
-      void cooperation.observeTab(tabId).catch(() => {});
       void pushOverlayStateForTab(tabId, windowId);
     },
     approveBorrow: async (ctx) => {
@@ -515,12 +445,19 @@ export default defineBackground(() => {
       "[browser-skill] chrome.notifications.onButtonClicked unavailable; borrow Allow/Deny buttons will be inactive",
     );
   }
+  attachSessionEventHandler({
+    manager: sessions,
+    transport,
+    cdp,
+    onSessionsChanged: onOverlaySessionStateChanged,
+  });
+
   // MV3 service worker keepalive + reconnect supervisor (review M4/M5
   // C3 + C4). Every 30s the alarm wakes the SW; if the transport is
   // not connected we force a fresh connect attempt so we never sit on
   // a stale `disconnected` state when the setTimeout-based reconnect
   // dies with the SW. Reconnect is skipped when the user has disabled
-  // the BrowserSkill connection.
+  // the Pagehand connection.
   startKeepalive({
     transport,
     requestConnect: () => controller.requestConnect(),
@@ -567,9 +504,6 @@ export default defineBackground(() => {
     ]);
     controller.setAuditEnabled(auditEnabled);
     const cleanup = async () => {
-      await video
-        .disconnect()
-        .catch((error) => console.warn("Video finalization failed during disconnect", error));
       debug.dispose();
       const report = await cleanupAfterDisconnect();
       if (report.failures.length > 0) {
@@ -606,10 +540,54 @@ export default defineBackground(() => {
       return false;
     }
 
+    if (msg.kind === OVERLAY_MSG_MANUAL_CONTROL) {
+      const ctx = sessions.get(msg.sessionId);
+      const tab = sender.tab;
+      if (
+        !ctx ||
+        sessions.isWindowCloseExpected(ctx) ||
+        sender.id !== chrome.runtime.id ||
+        sender.frameId !== 0 ||
+        tab?.windowId !== ctx.agentWindowId ||
+        typeof tab.id !== "number" ||
+        !isAgentControlledTab(ctx, tab.id)
+      ) {
+        sendResponse({ ok: false });
+        return false;
+      }
+      const mode = controlModes.get(msg.sessionId) ?? "control";
+      if (msg.action === "return" && mode === "manual" && dispatcher.returnToAgent(msg.sessionId)) {
+        reportManualHold(msg.sessionId, false);
+        setControlMode(msg.sessionId, "control");
+        sendResponse({ ok: true });
+        return false;
+      }
+      if (msg.action !== "take-over" || mode !== "control") {
+        sendResponse({ ok: false });
+        return false;
+      }
+      setControlMode(msg.sessionId, "taking-over");
+      reportManualHold(msg.sessionId, true);
+      void dispatcher
+        .holdForUser(msg.sessionId)
+        .catch((err) => {
+          console.warn("[bsk] failed to pause browser tools", err);
+          if (sessions.get(msg.sessionId) === ctx) dispatcher.clearManualControl(msg.sessionId);
+          return false;
+        })
+        .then((ok) => {
+          if (sessions.get(msg.sessionId) === ctx) {
+            if (!ok) reportManualHold(msg.sessionId, false);
+            setControlMode(msg.sessionId, ok ? "manual" : "control");
+          }
+          sendResponse({ ok });
+        });
+      return true;
+    }
+
     if (msg.kind === OVERLAY_MSG_INTERRUPT) {
       const req = msg as OverlayInterruptRequest;
       const ctx = sessions.get(req.sessionId);
-      if (ctx) cooperation.stopSession(ctx.sessionId);
       if (ctx) setControlMode(req.sessionId, "interrupting");
       void handleOverlayInterrupt(transport, req.sessionId).then((reply) => {
         if (reply.ok && sessions.get(req.sessionId)) {

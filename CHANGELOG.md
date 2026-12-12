@@ -1,166 +1,19 @@
-# Changelog
+# Pagehand 版本记录
 
-All notable changes to BrowserSkill will be documented in this file.
-The format is based on [Keep a Changelog](https://keepachangelog.com/).
+## 0.3.5
 
-Starting from 0.2.0, CLI / Extension / DSH Plugin share the same version number.
+- 从 0.3.4 升级，保留橙色控制提示和主动接管，增加[登录辅助](docs/login-assist.zh-CN.md)。
+- 在任务创建的标签页聚焦账号输入框。用户选择并确认账号后，核对原标签页、目标地址及可见标记，确认页面稳定后通知原任务。
+- 暂停人工操作期间的标签图标定时器。交接、取消和超时均有回归测试。
+- 安装脚本默认从本仓库查找 CLI 发布包。现有安装沿用 CLI 与守护进程 0.3.3+vendor.1、协议 1.3，扩展权限不变。
 
-## [0.4.0] - 2026-10-30
+## [0.3.4](https://github.com/imlikun/Pagehand/releases/tag/pagehand-v0.3.4)
 
-### Changed
+- 支持在任务页面主动接管和交还。手动操作期间保留会话，交还后助手重新获取页面状态。
 
-- **Breaking — extension compatibility:** the extension now requires daemon
-  protocol 1.6 or later; CLI/daemon 0.3.3 uses protocol 1.3 and cannot connect.
-  Update the CLI and restart the running daemon before updating the extension,
-  then update the DSH plugin. CLI/daemon and extension 0.4.0 use protocol 1.7.
-- **Breaking — shared browser control:** new sessions and their task tabs enable
-  human/agent collaboration automatically. After initial navigation, synchronize
-  with `bsk cooperate sync` and pass its single-use `--context` to each action;
-  DSH uses `bsk_session action:sync` and `contextId`. Human input or changed page
-  evidence can revoke a pending action; synchronize and reconsider the result
-  instead of replaying it. Reload the updated skill in existing conversations.
-- Moving any controlled tab out of its original Agent Window ends the whole
-  session, preserves pages in place and removes control indicators. Moving the
-  tab back does not restart the task. Normal session stop preserves pages with
-  human participation and cleans up untouched task-created pages.
-- macOS CLI releases require Developer ID signing and Apple notarization for
-  both architectures, alongside the existing Windows EV signature checks.
-  `Publish CLI` verifies both platforms before publishing the complete release;
-  archive names and installation commands remain unchanged.
-- English and Chinese privacy policies cover shared-control observations,
-  explicitly saved observation files, incognito tasks and `tabGroups`. Upgrade
-  and publishing instructions use CLI-first rollout for this compatibility change.
+## BrowserSkill 历史记录
 
-### Added
-
-- Human/agent collaboration with visible control indicators, manual hold and
-  resume, bounded activity evidence, page-change guards and explicit decision
-  regions. Native JavaScript dialogs participate in control and recovery.
-- Native drag interactions, including cross-origin frame targets, and a
-  click–move–click mode for selecting ranges. CLI and DSH expose the new actions.
-- `bsk step` executes one chosen action, optionally waits for an element and then
-  synchronizes, preserving the action receipt if a later stage fails. Explicit
-  observation saving, baseline reuse and `bsk view` let agents read and search
-  historical evidence locally without another browser call. DSH exposes these
-  through `step`, `view`, `saveFull` and baseline options.
-- Incognito Agent Windows through `session start --incognito`, with explicit
-  browser incognito permission and no borrowing of ordinary tabs. Incognito
-  windows in one profile share their incognito login state.
-- Orange BrowserSkill tab groups mark controlled Agent Window tabs using the
-  new `tabGroups` permission; grouping is removed when the task ends.
-
-### Fixed
-
-- Browser interactions retain current element references for dynamic menus,
-  dispatch shadow-DOM input events correctly, handle plus-key chords, and reject
-  select controls that become disabled during focus. Extraction respects
-  `content-visibility`, and observation token estimates and evidence scope are
-  more consistent.
-- Website debugging preserves failed request-body metadata and primitive console
-  exceptions. Video capture respects human control, and playback regressions wait
-  for decoded frames before checking colors.
-- Windows DSH child-process cancellation preserves its termination grace period;
-  remote authorization handles a busy store, and WebSocket connection limits
-  bound incoming peers. Foreground daemon consoles remain visible.
-- Browser evaluation scaffolding handles Windows cross-drive paths, relative
-  import URLs and long run IDs; child output preserves UTF-8. Extension types are
-  prepared during dependency installation.
-- Extension: explain when the running bsk daemon is too old to connect, with
-  its version, a copyable update command and restart guidance in the popup.
-  A toolbar warning and a notification make the problem visible before opening
-  the popup; repeated reconnects do not repeat the notification.
-- CLI: argument parsing failures now honor `--json`, returning an
-  `invalid_params` error on stdout with `data.reason: "cli_parse_error"`
-  instead of leaving stdout empty. A misplaced `--session` / `--tab-id` now
-  explains that it belongs after a supporting subcommand, replacing the
-  misleading `--version` suggestion and usage line
-  ([#387](https://github.com/Tencent/BrowserSkill/issues/387)).
-- DSH Plugin: the right-sidebar observation tab auto-opens again on DSH
-  0.2.0+, which removed `current` from the `sessions.list` snapshot. The
-  auto-open target now falls back to the `uiSession` main binding (exposed by
-  DSH 0.1.5 and 0.2.x alike), and conversation switches on 0.2.x hosts keep
-  re-triggering it
-  ([#484](https://github.com/Tencent/BrowserSkill/issues/484)).
-- Extension: shared-control actions no longer refuse forever on pages with
-  self-updating text such as clocks or counters. The first change is reported
-  with its before/after text and requires a sync; after that, changes to that
-  text stop blocking actions on a ref or selector unless it shares a form,
-  list, dialog, panel or other container with the target. Actions without a
-  target, form values, modal layers and `--depends-on` regions stay exact,
-  and a refused context can no longer be retried
-  ([#495](https://github.com/Tencent/BrowserSkill/issues/495)).
-
-## [0.3.3] - 2026-10-14
-
-### Changed
-
-- **Breaking — DSH Plugin:** replace `browser_session`, `browser_page`,
-  `browser_inspect`, `browser_interact`, `browser_tabs`, and `browser_assist` with
-  the corresponding `bsk_*` names to coexist with other browser plugins.
-  The tool-name migration leaves actions, arguments, results and the
-  `browser-skill` skill name unchanged.
-  Old tool names are not registered as aliases. Upgrade the CLI and extension
-  to the coordinated 0.3.3 release before upgrading the plugin.
-  Update hardcoded calls and tool policies, restart the host, and reload the skill
-  in existing conversations. See the [migration guide](packages/dsh-plugin-browserskill/README.md#breaking-tool-api-migration-033).
-- CLI releases require verified Windows EV signing before publication. Builds,
-  internal signing and final publication are separate stages. Windows archives
-  contain the verified signed executable, and `version.json` hashes the final archives.
-- External links and manually created tabs that land in a background Agent Window
-  are routed to a normal user window, preserving task popups and human-assistance
-  or recording flows. Pending external tabs are excluded from default tool targeting.
-- English and Chinese privacy policies describe task video capture, the
-  `offscreen` permission, browser-local retention, authorized video exports and
-  deletion. The main READMEs document video recording and the DSH migration.
-
-### Added
-
-- [Task video recording](docs/video-recording.md): opt-in, silent H.264 MP4 capture
-  of one authorized tab through CLI, DSH or extension controls, with preview,
-  export, deletion and recovery of playable partial recordings. Recordings have
-  a 10-minute duration limit, a 256 MiB size limit and 24-hour retention.
-- [Structured extraction](docs/structured-extraction.md): discover and export
-  loaded tables and lists as JSON/CSV, retaining column order, page/frame sources,
-  merged-cell metadata and explicit completeness information. DSH bounds rows
-  returned to the model context.
-- [Element condition waits](docs/wait-for-element.md) in the CLI, extension and
-  DSH `bsk_page` tool, with explicit deadlines and recovery guidance.
-- CLI browser-selector errors list connected browsers when no instance matches.
-
-### Fixed
-
-- DSH Plugin: roll back incomplete tool registration, surface activation failures,
-  and retry at skill/session lifecycle boundaries without leaving a partial suite.
-  Include tool schemas in the first `/browser-skill` request, and keep failure and
-  recovery notices synchronized with model skill results
-  ([#444](https://github.com/Tencent/BrowserSkill/issues/444)).
-- Extension: input to a background Agent Window tab no longer keeps failing with
-  `input_not_ready` after Chrome drops the session's focus override without a detach
-  ([#355](https://github.com/Tencent/BrowserSkill/issues/355)). The session's
-  background-execution lease resends the override and waits for a rendered frame; the
-  input is sent only once the page reports `visible`, and otherwise still fails before
-  dispatch.
-- Extension: an agent session no longer keeps the browser's GPU and CPU busy while the
-  agent is idle ([#391](https://github.com/Tencent/BrowserSkill/issues/391)). The control
-  glow is painted once and pulses only its opacity, twice, instead of repainting the
-  viewport every frame, and stays still under reduced motion. Observation disables
-  Chrome's Accessibility domain again once it has read the accessibility trees.
-- Fill editable controls and editor paragraphs through their editing host while
-  preserving the target paragraph's scope; reject noneditable targets and use a
-  consistent line model for reading editor text.
-- Downloads detect when the browser ignores the requested transfer directory and
-  validate the final path before importing a file.
-- Element waits enforce state and deadline contracts, treat absent elements as
-  hidden, and retry selectors after stale-node lookups.
-- Structured extraction preserves DOM values and bounded partial results, keeps
-  split grid rows together, and respects nested row ownership and frame visibility.
-- CLI navigation exits with code 4 when its lifecycle wait times out; DSH retains
-  the created session when start-with-URL navigation times out.
-- Video recording keeps startup cancellable, bounds capture waits, recovers from
-  navigation and transient overlay-discovery failures, prevents control-overlay
-  flashes, and selects an H.264 level appropriate for larger frames.
-- Avoid unnecessary debugger cancellation and incomplete tab cleanup in Yandex;
-  preserve task-popup provenance and recover transient focus changes.
+以下为原项目的历史记录。Pagehand 的浏览器扩展独立编号。
 
 ## [0.3.2] - 2026-09-30
 

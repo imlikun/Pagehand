@@ -10,9 +10,8 @@ import {
   type DownloadsApi,
   type NavigationTargetsApi,
 } from "./download-capture";
-import { withInputReady } from "./input-readiness";
+import { downloadTriggerDeps } from "./download-trigger";
 import { clickResolvedTarget, type InteractionDeps, resolveActionTarget } from "./interaction";
-import { pointerTransactionDeps } from "./pointer-transaction";
 import { enforceAgentWindow, isRpcError, lookupSession, resolveTargetTab } from "./shared";
 
 let downloadActive = false;
@@ -20,8 +19,6 @@ let downloadActive = false;
 export type { DownloadsApi, NavigationTargetsApi } from "./download-capture";
 
 export interface DownloadDeps extends InteractionDeps {
-  /** Human input revokes the trigger; explicit cancellation also stops receipt collection. */
-  completionSignal?: AbortSignal;
   downloads?: DownloadsApi;
   navigationTargets?: NavigationTargetsApi;
 }
@@ -46,9 +43,7 @@ export async function handleDownload(
     const address = await resolveActionTarget(deps.cdp, ctx, target, params, "download");
     if (isRpcError(address)) return address;
 
-    const timeoutMs = params.timeout_ms ?? 120_000;
-    const deadline = Date.now() + timeoutMs;
-    let trigger: ReturnType<typeof pointerTransactionDeps> | undefined;
+    let trigger: ReturnType<typeof downloadTriggerDeps> | undefined;
     const capture = await captureBrowserDownload({
       cdp: deps.cdp,
       target: address.cdpTarget,
@@ -56,25 +51,12 @@ export async function handleDownload(
       navigationTargets: deps.navigationTargets ?? chromeNavigationTargetsApi,
       browserRelativeDir: params.browser_relative_dir,
       maxByteSize: params.max_byte_size,
-      timeoutMs,
-      signal: deps.completionSignal ?? deps.signal,
-      inputSignal: deps.signal,
+      timeoutMs: params.timeout_ms ?? 120_000,
+      signal: deps.signal,
       expectedFrameId: address.frameId,
-      trigger: (markDispatched, captureSignal) => {
-        const signal = deps.signal ? AbortSignal.any([captureSignal, deps.signal]) : captureSignal;
-        trigger = pointerTransactionDeps(deps, signal);
-        const clickDeps = trigger.deps;
-        return withInputReady(
-          ctx,
-          target.tabId,
-          // Focus cleanup must remain available after the click trigger is retired.
-          { cdp: deps.cdp, signal, deadline, registerCleanup: clickDeps.registerClickCleanup },
-          (input) =>
-            clickResolvedTarget(ctx, address, {}, clickDeps, () => {
-              input.markSent();
-              markDispatched();
-            }),
-        );
+      trigger: (markDispatched, signal) => {
+        trigger = downloadTriggerDeps(deps, signal);
+        return clickResolvedTarget(ctx, address, {}, trigger.deps, markDispatched);
       },
       cleanupTrigger: (deadline) => trigger?.cleanup(deadline) ?? Promise.resolve(),
     });

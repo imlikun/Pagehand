@@ -1,5 +1,4 @@
 import {
-  estimateLineTokens,
   prepareObservationRender,
   type RenderedRef,
   type RenderRow,
@@ -188,7 +187,7 @@ const continuations = new WeakMap<RefStore, Continuation>();
 export function clearObservationContinuation(store: RefStore): void {
   continuations.delete(store);
 }
-const cost = estimateLineTokens;
+const cost = (line: string) => Math.ceil(line.length / 4);
 const failure = (message: string): RpcError => ({ code: "invalid_params", message });
 
 function page(
@@ -332,7 +331,6 @@ export async function publishObservationPage(
   state.token = nextToken;
   state.revision = store.revision;
   const result: ObserveResult = {
-    observation_id: store.observationId,
     text: rendered!.text,
     ref_count: refs.length,
     tab_id: tabId,

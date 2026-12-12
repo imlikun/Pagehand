@@ -3,7 +3,7 @@ import { type CdpDebuggee, type CdpDebuggerApi, ChromiumCdp } from "@/browser-dr
 import type { InputPassthroughMessage } from "@/lib/input-passthrough-bridge";
 import { SessionManager } from "@/session-manager/manager";
 import { handleDownload } from "../download";
-import { pointerTransactionDeps } from "../pointer-transaction";
+import { downloadTriggerDeps } from "../download-trigger";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -33,15 +33,7 @@ async function fixture() {
     attach: vi.fn(async () => {}),
     detach: vi.fn(async () => {}),
     sendCommand: vi.fn(async (_target, method, params) => {
-      if (method === "Runtime.evaluate")
-        return {
-          result: {
-            value:
-              (params as { expression?: string })?.expression === "document.visibilityState"
-                ? "visible"
-                : "absent",
-          },
-        };
+      if (method === "Runtime.evaluate") return { result: { value: "absent" } };
       if (method === "Page.getFrameTree") return { frameTree: { frame: { id: "root" } } };
       if (method === "Page.getLayoutMetrics")
         return { cssLayoutViewport: { clientWidth: 1280, clientHeight: 720 } };
@@ -86,7 +78,7 @@ async function fixture() {
     params: {
       session_id: ctx.sessionId,
       ref: "e1",
-      browser_relative_dir: "BrowserSkill/lifecycle",
+      browser_relative_dir: "Pagehand/lifecycle",
       timeout_ms: 10_000,
     },
     deps: {
@@ -107,7 +99,7 @@ it("does not detach the replacement attachment when an old cleanup release times
   vi.useFakeTimers();
   const f = await fixture();
   const abort = new AbortController();
-  const scope = pointerTransactionDeps(f.deps, abort.signal);
+  const scope = downloadTriggerDeps(f.deps, abort.signal);
   const release = deferred<object>();
   const releasing = deferred<void>();
   const send = vi.mocked(f.api.sendCommand).getMockImplementation()!;
@@ -161,11 +153,7 @@ it.each([
   const send = vi.mocked(f.api.sendCommand).getMockImplementation()!;
   vi.spyOn(f.api, "sendCommand").mockImplementation(async (target, method, params) => {
     const reply = await send(target, method, params);
-    if (
-      method === "Runtime.evaluate" &&
-      (params as { expression?: string })?.expression !== "document.visibilityState" &&
-      ++probes === (type === "mouseMoved" ? 1 : 2)
-    ) {
+    if (method === "Runtime.evaluate" && ++probes === (type === "mouseMoved" ? 1 : 2)) {
       f.onDetach.fire({ tabId: 7 }, "connection_lost");
       vi.mocked(f.api.attach).mockImplementationOnce(() => {
         attaching.resolve();
@@ -210,7 +198,7 @@ it.each([
     attaching.resolve();
     return attach.promise;
   });
-  const scope = pointerTransactionDeps(f.deps, abort.signal);
+  const scope = downloadTriggerDeps(f.deps, abort.signal);
   const pending = scope.deps.cdp.sendToTarget!(
     { tabId: 7, sessionId },
     "Input.dispatchMouseEvent",
@@ -291,10 +279,7 @@ it.each([
   });
   const send = vi.mocked(f.api.sendCommand).getMockImplementation()!;
   vi.spyOn(f.api, "sendCommand").mockImplementation(async (target, method, params) => {
-    if (
-      method === "Runtime.evaluate" &&
-      (params as { expression?: string })?.expression !== "document.visibilityState"
-    )
+    if (method === "Runtime.evaluate")
       return { result: { value: leases.size ? "clear" : "covered" } };
     const reply = await send(target, method, params);
     if (

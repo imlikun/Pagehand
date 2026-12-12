@@ -4,7 +4,6 @@
 // sides without extra adapters.
 
 export type RpcId = string;
-export type { ExtractParams, ExtractResult } from "@/tools/extract/types";
 
 export type ErrorCode =
   | "unknown_method"
@@ -13,28 +12,17 @@ export type ErrorCode =
   | "not_found"
   | "permission_denied"
   | "timeout"
-  | "dialog_pending"
   | "cdp_failed"
   | "protocol_error"
   | "cancelled"
-  | "user_aborted"
   | "version_too_old"
   | "multiple_browsers_online"
   | "no_browser_connected";
 
 /** Stable `RpcError.data.reason` values for CLI hint selection. */
 export type RpcErrorReason =
-  | "user_moved_tab"
-  | "cooperation_sync_required"
-  | "control_authority_required"
-  | "extract_params_invalid"
-  | "extract_target_stale"
-  | "extract_target_ambiguous"
-  | "extract_target_hidden"
-  | "extract_selector_invalid"
-  | "extract_structure_invalid"
-  | "extract_field_ambiguous"
-  | "extract_limit"
+  | "manual_control"
+  | "observation_after_manual_control"
   | "ui_lookup_failed"
   | "task_unavailable"
   | "target_unavailable"
@@ -67,10 +55,7 @@ export type RpcErrorReason =
   | "tab_not_active"
   | "restricted_tab_url"
   | "cdp_extension_access_denied"
-  | "observe_identity_reload_loop"
-  | "borrow_agent_window_tab"
   | "borrow_conflict"
-  | "incognito_borrow_disabled"
   | "borrow_in_progress"
   | "user_denied"
   | "confirmation_timeout"
@@ -91,7 +76,6 @@ export type RpcErrorReason =
   | "file_drop_target_unavailable"
   | "file_drop_failed"
   | "download_capture_failed"
-  | "download_path_mismatch"
   | "transfer_outcome_unknown"
   | "transfer_timeout"
   | "cleanup_failed";
@@ -134,16 +118,6 @@ export type ResponseFrame = OkResponseFrame | ErrResponseFrame;
 export interface EventFrame {
   event: string;
   payload?: unknown;
-}
-
-/** Terminal user action: pages stay open, but the session cannot resume. */
-export interface SessionEndedEvent extends EventFrame {
-  event: "session.ended";
-  payload: {
-    session_id: string;
-    reason: "user_moved_tab";
-    tab_id: number;
-  };
 }
 
 export type ProtocolFrame = RequestFrame | ResponseFrame | EventFrame;
@@ -210,28 +184,6 @@ export type ConnectionState = "disconnected" | "connecting" | "connected" | "ver
 
 export type JavaScriptDialogType = "alert" | "confirm" | "prompt" | "beforeunload";
 export type JavaScriptDialogHandledAction = "accepted" | "dismissed";
-
-export interface PendingJavaScriptDialog {
-  id: string;
-  tab_id: number;
-  type: JavaScriptDialogType;
-  message: string;
-  url?: string;
-  default_prompt?: string;
-  sequence: number;
-  decision_deadline: number;
-}
-
-export interface DialogStatusParams {
-  session_id: string;
-  tab_id?: number;
-}
-
-export interface DialogHandleParams {
-  session_id: string;
-  dialog_id: string;
-  text?: string;
-}
 
 export interface JavaScriptDialogInfo {
   tab_id: number;
@@ -452,7 +404,6 @@ export interface SnapshotParams {
 }
 
 export interface SnapshotResult {
-  observation_id?: string;
   text: string;
   ref_count: number;
   tab_id: number;
@@ -595,37 +546,6 @@ export interface HoverResult {
   used_selector?: string;
   x: number;
   y: number;
-  dialogs?: JavaScriptDialogInfo[];
-}
-
-export interface DragPoint {
-  x: number;
-  y: number;
-}
-export interface DragTarget {
-  ref?: string;
-  selector?: string;
-  offset?: DragPoint;
-}
-export type DragMode = "press-move-release" | "click-move-click";
-export interface DragParams {
-  session_id: string;
-  tab_id?: number;
-  source: DragTarget;
-  mode?: DragMode;
-  target?: DragTarget;
-  delta?: DragPoint;
-  button?: MouseButton;
-  modifiers?: KeyModifier[];
-  hold_ms?: number;
-  duration_ms?: number;
-  timeout_ms?: number;
-  observation_id?: string;
-}
-export interface DragResult {
-  tab_id: number;
-  source: DragPoint;
-  target: DragPoint;
   dialogs?: JavaScriptDialogInfo[];
 }
 
@@ -847,36 +767,6 @@ export interface WaitForNavigationResult {
   tab_id: number;
   reached: WaitForNavigationReached;
   error_text?: string;
-  dialogs?: JavaScriptDialogInfo[];
-}
-
-/**
- * Element states `wait-for-element` can wait on. `visible` / `hidden` ask about
- * visibility; `attached` / `detached` ask about presence in the DOM.
- * `hidden` is the opposite of `visible`: absent or attached but not visible.
- * The `attached` result distinguishes these two observations.
- */
-export type ElementState = "visible" | "hidden" | "attached" | "detached";
-
-export interface WaitForElementParams {
-  session_id: string;
-  ref?: string;
-  selector?: string;
-  state: ElementState;
-  tab_id?: number;
-  timeout_ms?: number;
-  poll_ms?: number;
-}
-
-export interface WaitForElementResult {
-  tab_id: number;
-  used_ref?: string;
-  used_selector?: string;
-  satisfied: boolean;
-  /** Last completed probe; null if no probe completed before timeout. */
-  attached: boolean | null;
-  visible: boolean | null;
-  elapsed_ms: number;
   dialogs?: JavaScriptDialogInfo[];
 }
 

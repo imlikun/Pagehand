@@ -1,6 +1,6 @@
-# browser-skill — Install Guide for AI Agents
+# Pagehand — Agent setup
 
-You are an AI agent setting up browser-skill for the user. Done = the intended
+Pagehand ships a compatible `browser-skill` skill. Setup is complete when the intended
 harness can load `browser-skill`, `bsk doctor` reports no `fail` checks, and a
 small browser task succeeds and cleans up its session. Doctor alone does not
 verify skill installation or discovery: no installed skill is reported as `N/A`.
@@ -17,34 +17,19 @@ over working IPC. Never use `sudo`; the user installs the browser extension.
   then follow [server setup](docs/remote-extension-connection.md#standalone-server)
   before checking the connection. Report missing server access or TLS prerequisites.
 
-## 1. Install the CLI
+## 1. Check the Pagehand CLI
 
-For an existing installation, check `bsk --version` and follow the
-[upgrade instructions](README.md#updating) if an update is needed. For a new install:
+For a Pagehand 0.3.5 extension update, keep the existing Pagehand 0.3.3+vendor.1
+client and daemon on protocol 1.3. Skip skill installation if it is already set up.
+Use `ph --version` or the compatible `bsk --version` to check the version.
 
-**macOS / Linux:**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Tencent/BrowserSkill/main/install.sh | sh
-export PATH="${BSK_INSTALL_DIR:-$HOME/.local/bin}:$PATH"
-bsk --version
-```
-
-**Windows (PowerShell):**
-
-```powershell
-irm https://raw.githubusercontent.com/Tencent/BrowserSkill/main/install.ps1 | iex
-bsk --version
-```
-
-The Unix installer cannot update its parent shell's PATH. Repeat the export in
-later shell tool calls if needed, or use the installed binary's absolute path
-(`~/.local/bin/bsk` by default; `~/.local/bin/bsk.exe` on Windows). A running agent
-may retain its old PATH even after a new terminal picks up the installation.
+For a fresh build, use this repository and follow [the build notes](MAINTENANCE.md).
+The CLI installers require a Pagehand CLI release with a version manifest and
+binaries. An extension-only release does not include these artifacts.
 
 ## 2. Install for the intended agent harness
 
-- **DeepSeek Harness (`dsh`):** follow the [plugin setup](README.md#deepseek-harness-plugin)
+- **DeepSeek Harness (`dsh`):** follow the [plugin setup](packages/dsh-plugin-browserskill/README.md)
   for the user's profile. The plugin supplies its own skill and native tools;
   skip `bsk install-skill`.
 - **Other supported harnesses:** inspect the available IDs and paths:
@@ -62,8 +47,7 @@ may retain its old PATH even after a new terminal picks up the installation.
   Replace `cursor` with the ID from the list. Explicit `--harness` works even
   when detection is false. `--yes` without `--harness` selects every detected
   harness and fails if none are detected; it does not identify the current agent.
-- **Unlisted harnesses:** follow the [manual skill instructions](README.md#quick-start)
-  and use that harness's documented skill directory.
+- **Unlisted harnesses:** copy the complete [skill directory](crates/bsk-cli/skill/) including its `references/` folder into the skill directory for the selected harness as `browser-skill/`.
 
 Check the install result and destination. Existing files are skipped; inspect
 them before deciding whether to keep them or restore the bundled skill with
@@ -105,11 +89,10 @@ go to Step 4.
 
 If the intended browser is already connected, continue to Step 5.
 
-If the extension is not installed, give the user the page matching their browser —
-[Chrome Web Store](https://chromewebstore.google.com/detail/hhcmgoofomhgciiibhipgmgkgnoenaoi)
-for Chrome and other Chromium browsers,
-[Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/browserskill/emacgiaaaiojkkpkddmmdfhmokgmnikg)
-for Microsoft Edge — and ask them to install it on the computer with that browser.
+For an unpacked Pagehand extension, use the build from this repository.
+[Build and update instructions](README.zh-CN.md) cover the stable local
+directory. Have the user confirm the extension and version in their browser
+after ongoing tasks finish. Keep one Pagehand installation per browser profile.
 
 - **Local:** ask the user to open the popup, enable the connection and confirm the
   port matches the local daemon; wait for the connected status.
@@ -131,7 +114,7 @@ For CLI harnesses, start with `bsk session start --no-focus --json`, retain the
 returned session ID, then navigate and observe using `--session <id>`. Stop that
 session with `bsk session stop <id>` on success or failure. With multiple browsers,
 use `bsk browsers` and add `--browser <id>` when starting the session.
-For dsh, use its injected `bsk_*` tools instead.
+For dsh, use its injected `browser_*` tools instead.
 
 For the WorkBuddy/CodeBuddy or child-reaping-host workflow, use separate tool
 calls for startup, status, session creation, navigation/observation and final
