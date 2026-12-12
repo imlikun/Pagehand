@@ -131,17 +131,16 @@ export const TASK_NAME_MAX_LENGTH = 64;
  * collapse whitespace, and cap the length rather than trusting the client.
  * `null` means "no label".
  */
-function sanitizeLabel(
-  value: unknown,
-  maxLength: number,
-  field: string,
-): string | null | RpcError {
+function sanitizeLabel(value: unknown, maxLength: number, field: string): string | null | RpcError {
   if (value === undefined || value === null) return null;
   if (typeof value !== "string") {
     return { code: "invalid_params", message: `${field} must be a string` };
   }
   // eslint-disable-next-line no-control-regex
-  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  const cleaned = value
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   if (cleaned === "") return null;
   return cleaned.slice(0, maxLength);
 }

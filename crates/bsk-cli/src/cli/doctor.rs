@@ -901,9 +901,7 @@ mod m2_tests {
         );
         let hint = host.hint.unwrap();
         assert!(
-            hint.contains(
-                "run `ph update`, then restart the daemon in its terminal or supervisor"
-            ),
+            hint.contains("run `ph update`, then restart the daemon in its terminal or supervisor"),
             "{hint}"
         );
 

@@ -121,9 +121,9 @@ describe("App", () => {
     expect(screen.getByText("未连接")).toBeTruthy();
     expect(screen.queryByText("无法连接，请确认 daemon 已启动且端口一致。")).toBeNull();
     expect(screen.queryByText("端口不匹配")).toBeNull();
-    expect(
-      screen.getByRole("switch", { name: "Pagehand 连接" }).getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByRole("switch", { name: "Pagehand 连接" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
     expect(screen.getByText("version_too_old: protocol-major mismatch")).toBeTruthy();
     fireEvent.click(screen.getByRole("switch", { name: "Pagehand 连接" }));
     expect(setConnectionEnabled).toHaveBeenCalledWith(false);
@@ -278,9 +278,9 @@ describe("App", () => {
 
     expect(screen.getByText("连接已关闭")).toBeTruthy();
     expect(screen.queryByText("无法连接，请确认 daemon 已启动且端口一致。")).toBeNull();
-    expect(
-      screen.getByRole("switch", { name: "Pagehand 连接" }).getAttribute("aria-checked"),
-    ).toBe("false");
+    expect(screen.getByRole("switch", { name: "Pagehand 连接" }).getAttribute("aria-checked")).toBe(
+      "false",
+    );
   });
 
   it("copies the record prompt with instance id and --browser when connected", async () => {
