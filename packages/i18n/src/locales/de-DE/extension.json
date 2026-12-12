@@ -140,7 +140,11 @@
     "statusFor": "{{agent}} steuert",
     "unknownAgent": "Unbekannter Agent",
     "interrupt": "Unterbrechen",
-    "interrupting": "Wird unterbrochen…"
+    "interrupting": "Wird unterbrochen…",
+    "takeOver": "Übernehmen",
+    "takingOver": "Agent wird angehalten…",
+    "manualStatus": "Sie haben die Kontrolle",
+    "returnToAgent": "An den Agenten zurückgeben"
   },
   "borrowConfirmation": {
     "title": "Tab-Ausleihe erlauben?",

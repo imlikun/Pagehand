@@ -348,7 +348,7 @@ async fn configured_peer_rate_limit_returns_retry_after_and_ignores_forwarded_ad
     assert_eq!(response.headers()["retry-after"], "60");
 }
 fn cli(home: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_bsk"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ph"));
     command
         .env("BSK_HOME", home)
         .env("HOME", home)

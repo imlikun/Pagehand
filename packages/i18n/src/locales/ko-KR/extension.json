@@ -140,7 +140,11 @@
     "statusFor": "{{agent}} 제어 중",
     "unknownAgent": "알 수 없는 에이전트",
     "interrupt": "중단",
-    "interrupting": "중단 중…"
+    "interrupting": "중단 중…",
+    "takeOver": "직접 제어하기",
+    "takingOver": "에이전트 일시 중지 중…",
+    "manualStatus": "직접 제어 중",
+    "returnToAgent": "에이전트에게 제어권 돌려주기"
   },
   "borrowConfirmation": {
     "title": "탭 사용을 허용할까요?",

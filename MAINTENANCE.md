@@ -7,7 +7,7 @@
 | 组件 | 版本 | 说明 |
 | --- | --- | --- |
 | 浏览器扩展 | 0.3.5 | 基于 Pagehand 0.3.4 主动接管版，新增登录辅助 |
-| CLI 与守护进程 | 0.3.3+vendor.1 | 通信协议 1.3，保留已有会话交接方式 |
+| CLI 与守护进程源码 | 0.3.5 | 通信协议 1.3。现有的 0.3.3+vendor.1 仍可配合扩展使用 |
 | 宿主插件 | 0.3.2 | 沿用维护线原版本 |
 | 原始代码 | [BrowserSkill 0.3.2](https://github.com/Tencent/BrowserSkill/commit/75ba2949d9abce07931534f8382a055ddb447b9c) | 保留 [MIT 许可](LICENSE) |
 

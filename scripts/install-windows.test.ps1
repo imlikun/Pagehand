@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
 param(
-    [string]$BskPath = (Join-Path $PSScriptRoot "../target/debug/bsk.exe"),
+    [string]$BskPath = (Join-Path $PSScriptRoot "../target/debug/ph.exe"),
     [switch]$HelpersOnly
 )
 $ErrorActionPreference = "Stop"

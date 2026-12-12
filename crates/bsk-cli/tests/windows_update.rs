@@ -158,7 +158,7 @@ impl Fixture {
         let exe = dir.join("bsk.exe");
         let home = tmp.path().join("home");
         fs::create_dir(&home).unwrap();
-        fs::copy(env!("CARGO_BIN_EXE_bsk"), &exe).unwrap();
+        fs::copy(env!("CARGO_BIN_EXE_ph"), &exe).unwrap();
         // The same program reporting a newer version, as a release must.
         let binary = release_fixture::newer_bsk(tmp.path());
         let server = ReleaseServer::new(&binary);

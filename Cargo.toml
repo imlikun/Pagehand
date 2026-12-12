@@ -7,11 +7,11 @@ members = [
 default-members = ["crates/bsk-cli"]
 
 [workspace.package]
-version = "0.3.3+vendor.1"
+version = "0.3.5"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
-repository = "https://github.com/Tencent/BrowserSkill"
+repository = "https://github.com/imlikun/Pagehand"
 
 [workspace.dependencies]
 tokio = { version = "1", features = ["full"] }

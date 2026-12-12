@@ -206,7 +206,7 @@ async fn exercise(transfers: Arc<TransferRegistry>, staging_root: &Path) {
             }
         });
 
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_bsk"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_ph"));
         cmd.env("BSK_HOME", home.path())
             .env("BSK_AUTO_UPDATE", "off")
             .env_remove("BSK_CANCEL_ON_STDIN_CLOSE")

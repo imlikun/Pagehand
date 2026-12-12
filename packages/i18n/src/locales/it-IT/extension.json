@@ -140,7 +140,11 @@
     "statusFor": "{{agent}} sta controllando",
     "unknownAgent": "Agente sconosciuto",
     "interrupt": "Interrompi",
-    "interrupting": "Interruzione…"
+    "interrupting": "Interruzione…",
+    "takeOver": "Prendi il controllo",
+    "takingOver": "Pausa dell’agente in corso…",
+    "manualStatus": "Hai il controllo",
+    "returnToAgent": "Restituisci il controllo all’agente"
   },
   "borrowConfirmation": {
     "title": "Consentire il prestito della scheda?",

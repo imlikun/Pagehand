@@ -19,8 +19,8 @@ over working IPC. Never use `sudo`; the user installs the browser extension.
 
 ## 1. Check the Pagehand CLI
 
-For a Pagehand 0.3.5 extension update, keep the existing Pagehand 0.3.3+vendor.1
-client and daemon on protocol 1.3. Skip skill installation if it is already set up.
+The 0.3.5 client and daemon use protocol 1.3. An extension-only upgrade can
+keep the installed Pagehand 0.3.3+vendor.1 client and daemon. Skip skill installation if it is already set up.
 Use `ph --version` or the compatible `bsk --version` to check the version.
 
 For a fresh build, use this repository and follow [the build notes](MAINTENANCE.md).

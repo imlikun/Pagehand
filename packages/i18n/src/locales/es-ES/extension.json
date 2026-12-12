@@ -140,7 +140,11 @@
     "statusFor": "{{agent}} está controlando",
     "unknownAgent": "Agente desconocido",
     "interrupt": "Interrumpir",
-    "interrupting": "Interrumpiendo…"
+    "interrupting": "Interrumpiendo…",
+    "takeOver": "Tomar el control",
+    "takingOver": "Pausando al agente…",
+    "manualStatus": "Tienes el control",
+    "returnToAgent": "Devolver el control al agente"
   },
   "borrowConfirmation": {
     "title": "¿Permitir tomar prestada la pestaña?",

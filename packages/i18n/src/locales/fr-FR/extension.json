@@ -140,7 +140,11 @@
     "statusFor": "{{agent}} contrôle",
     "unknownAgent": "Agent inconnu",
     "interrupt": "Interrompre",
-    "interrupting": "Interruption…"
+    "interrupting": "Interruption…",
+    "takeOver": "Prendre la main",
+    "takingOver": "Mise en pause de l’agent…",
+    "manualStatus": "Vous avez la main",
+    "returnToAgent": "Rendre la main à l’agent"
   },
   "borrowConfirmation": {
     "title": "Autoriser l'emprunt de l'onglet ?",

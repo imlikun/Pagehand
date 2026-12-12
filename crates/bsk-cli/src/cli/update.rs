@@ -21,12 +21,9 @@ use crate::cli::daemon::StartArgs;
 use crate::cli::error::{CliError, Format};
 use crate::daemon::lockfile;
 
-/// Release manifest the maintenance build follows. Pinning the stack to
-/// 0.3.2 means `ph update` must never fetch the upstream 0.5.x line by
-/// accident: this build only upgrades to releases published from the
-/// maintenance fork. Upstream stays reachable through the `origin` remote.
+/// Check only the independently maintained Pagehand release channel by default.
 pub const DEFAULT_MANIFEST_URL: &str =
-    "https://github.com/imlikun/BrowserSkill/releases/latest/download/version.json";
+    "https://github.com/imlikun/Pagehand/releases/latest/download/version.json";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(10);
 const ARCHIVE_FETCH_TIMEOUT: Duration = Duration::from_secs(60);
 /// A new executable must answer `--version` within this time before any
@@ -1144,8 +1141,8 @@ fn verify_executable(exe: &Path, version: &Version) -> Result<()> {
         let _ = pipe.read_to_string(&mut stdout);
     }
     anyhow::ensure!(
-        status.success() && stdout.trim() == format!("bsk {version}"),
-        "`{} --version` exited with {status} and printed {:?}; expected \"bsk {version}\"",
+        status.success() && stdout.trim() == format!("ph {version}"),
+        "`{} --version` exited with {status} and printed {:?}; expected \"ph {version}\"",
         exe.display(),
         stdout.trim()
     );
@@ -1569,17 +1566,18 @@ mod tests {
     fn self_check_requires_the_manifest_version() {
         let tmp = tempfile::TempDir::new().unwrap();
         let version = Version::new(9, 9, 9);
-        verify_executable(&script(tmp.path(), "echo 'bsk 9.9.9'"), &version).unwrap();
+        verify_executable(&script(tmp.path(), "echo 'ph 9.9.9'"), &version).unwrap();
         for body in [
-            "echo 'bsk 9.9.9'; exit 3",
-            "echo 'bsk 9.9.8'",
-            "echo 'bsk 9.9.9-rc.1'",
-            "echo 'not bsk'",
+            "echo 'ph 9.9.9'; exit 3",
+            "echo 'ph 9.9.8'",
+            "echo 'ph 9.9.9-rc.1'",
+            "echo 'bsk 9.9.9'",
+            "echo 'not ph'",
             "exit 0",
         ] {
             let error = verify_executable(&script(tmp.path(), body), &version).unwrap_err();
             let error = format!("{error:#}");
-            assert!(error.contains("expected \"bsk 9.9.9\""), "{body}: {error}");
+            assert!(error.contains("expected \"ph 9.9.9\""), "{body}: {error}");
         }
         let error = verify_executable(&tmp.path().join("missing"), &version).unwrap_err();
         assert!(format!("{error:#}").contains("missing"), "{error:#}");

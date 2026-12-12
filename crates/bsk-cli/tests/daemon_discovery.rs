@@ -20,7 +20,7 @@ use tempfile::TempDir;
 const FOREIGN_PID: u32 = 0x3fff_fffe;
 
 fn command(home: &Path, args: &[&str]) -> Command {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_bsk"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_ph"));
     cmd.args(args)
         .env("BSK_HOME", home)
         .env("HOME", home)
@@ -553,7 +553,7 @@ fn host_daemon_is_usable_but_not_signalable_from_a_child_pid_namespace() {
     let inside = |args: &[&str]| {
         Command::new("unshare")
             .args(["--user", "--map-root-user", "--pid", "--fork"])
-            .arg(env!("CARGO_BIN_EXE_bsk"))
+            .arg(env!("CARGO_BIN_EXE_ph"))
             .args(args)
             .env("BSK_HOME", temp.path())
             .env("HOME", temp.path())

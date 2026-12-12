@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use tempfile::TempDir;
 
 fn bsk_bin() -> std::path::PathBuf {
-    let bin = env!("CARGO_BIN_EXE_bsk");
+    let bin = env!("CARGO_BIN_EXE_ph");
     std::path::PathBuf::from(bin)
 }
 

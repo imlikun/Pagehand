@@ -200,7 +200,7 @@ impl Fixture {
         Self {
             _temp: temp,
             home,
-            exe: env!("CARGO_BIN_EXE_bsk").into(),
+            exe: env!("CARGO_BIN_EXE_ph").into(),
             auto_start: true,
         }
     }
@@ -352,7 +352,7 @@ fn detached_start_closes_both_pipes_and_reuses_the_daemon() {
     let exe_dir = fixture._temp.path().join("中文 bin space & %PATH% !");
     fs::create_dir(&exe_dir).unwrap();
     fixture.exe = exe_dir.join("bsk.exe");
-    fs::copy(env!("CARGO_BIN_EXE_bsk"), &fixture.exe).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_ph"), &fixture.exe).unwrap();
     success(fixture.run(&["daemon", "start", "--port", "0"], &[]));
     let original = fixture.info();
     let process = open_process(original.pid);

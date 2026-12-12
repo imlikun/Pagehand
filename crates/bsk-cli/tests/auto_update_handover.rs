@@ -165,7 +165,7 @@ impl Fixture {
         let dir = tmp.path().join("bin dir");
         fs::create_dir(&dir).unwrap();
         let exe = dir.join(EXE);
-        fs::copy(env!("CARGO_BIN_EXE_bsk"), &exe).unwrap();
+        fs::copy(env!("CARGO_BIN_EXE_ph"), &exe).unwrap();
         let home = tmp.path().join("home");
         fs::create_dir(&home).unwrap();
         let release = release(tmp.path());
@@ -359,7 +359,7 @@ fn newer_bsk(dir: &Path) -> Vec<u8> {
 /// The bsk under test with a trailing marker: a different file that still
 /// reports the current version, not the one its manifest names.
 fn mislabelled_bsk(_: &Path) -> Vec<u8> {
-    let mut binary = fs::read(env!("CARGO_BIN_EXE_bsk")).unwrap();
+    let mut binary = fs::read(env!("CARGO_BIN_EXE_ph")).unwrap();
     binary.extend_from_slice(MARKER);
     binary
 }
@@ -372,7 +372,7 @@ fn stand_in(dir: &Path, name: &str, daemon: &str) -> Vec<u8> {
         &format!(
             r#"
             if std::env::args().nth(1).as_deref() == Some("--version") {{
-                println!("bsk {}");
+                println!("ph {}");
                 return;
             }}
             {daemon}
@@ -421,7 +421,7 @@ fn release_with_a_slow_self_check(dir: &Path) -> Vec<u8> {
             r#"
             if std::env::args().nth(1).as_deref() == Some("--version") {{
                 std::thread::sleep(std::time::Duration::from_secs(3));
-                println!("bsk {}");
+                println!("ph {}");
                 return;
             }}
             std::process::exit(3);
@@ -687,7 +687,7 @@ fn a_release_that_cannot_run_or_reports_another_version_is_never_handed_over_to(
         ),
         (
             mislabelled_bsk,
-            concat!("printed \"bsk ", env!("CARGO_PKG_VERSION"), "\""),
+            concat!("printed \"ph ", env!("CARGO_PKG_VERSION"), "\""),
         ),
     ] {
         let fixture = Fixture::new(release);

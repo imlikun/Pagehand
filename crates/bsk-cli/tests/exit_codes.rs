@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn bsk_bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_bsk"))
+    PathBuf::from(env!("CARGO_BIN_EXE_ph"))
 }
 
 #[test]
@@ -29,7 +29,7 @@ fn version_flag_prints_semver_and_exits_zero() {
     assert!(out.status.success());
     let body = String::from_utf8(out.stdout).unwrap();
     assert!(
-        body.trim_end().starts_with("bsk "),
-        "expected `bsk <version>` line, got: {body:?}"
+        body.trim_end() == concat!("ph ", env!("CARGO_PKG_VERSION")),
+        "expected `ph <version>` line, got: {body:?}"
     );
 }

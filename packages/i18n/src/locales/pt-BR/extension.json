@@ -140,7 +140,11 @@
     "statusFor": "{{agent}} está controlando",
     "unknownAgent": "Agente desconhecido",
     "interrupt": "Interromper",
-    "interrupting": "Interrompendo…"
+    "interrupting": "Interrompendo…",
+    "takeOver": "Assumir o controle",
+    "takingOver": "Pausando o agente…",
+    "manualStatus": "Você está no controle",
+    "returnToAgent": "Devolver o controle ao agente"
   },
   "borrowConfirmation": {
     "title": "Permitir empréstimo da guia?",

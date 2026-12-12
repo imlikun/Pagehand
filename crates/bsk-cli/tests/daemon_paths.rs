@@ -62,7 +62,7 @@ fn doctor_reports_unwritable_resolved_home_without_changing_resolution() {
         std::fs::create_dir(&blocked).unwrap();
         let home = blocked.join(".bsk");
         std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o500)).unwrap();
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_bsk"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_ph"));
         cmd.args(["--json", "doctor"])
             .env("HOME", &blocked)
             .env_remove("BSK_HOME")
@@ -116,7 +116,7 @@ fn inaccessible_discovery_reports_the_path_and_bsk_home_hint() {
     let original = b"inaccessible discovery must not be parsed or removed";
     std::fs::write(&info, original).unwrap();
     std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o0)).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_bsk"))
+    let out = Command::new(env!("CARGO_BIN_EXE_ph"))
         .args(["--json", "status"])
         .env("BSK_HOME", &home)
         .env("BSK_AUTO_START", "0")

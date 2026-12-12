@@ -26,7 +26,7 @@ pnpm --filter @browser-skill/extension test --maxWorkers=3
 & .\tests\login-command.tests.ps1
 ```
 
-生成目录为 `apps/extension/dist/chrome-mv3`，其中的 `manifest.json` 应显示 `Pagehand` 和 `0.3.5`。现有用户沿用 Pagehand CLI 和守护进程 `0.3.3+vendor.1`、通信协议 `1.3`。
+生成目录为 `apps/extension/dist/chrome-mv3`，其中的 `manifest.json` 应显示 `Pagehand` 和 `0.3.5`。本仓库的命令行源码同步到 0.3.5。只更新扩展的用户可沿用 Pagehand CLI 和守护进程 `0.3.3+vendor.1`、通信协议 `1.3`。
 
 ## 更新已有的本地扩展
 
