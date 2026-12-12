@@ -1,6 +1,7 @@
 import type { DebugManager, DebugTicket } from "@/debug/manager";
 import type { DebugParams } from "@/debug/types";
 import type { InteractionPreferenceStore } from "@/lib/interaction-preferences";
+import { isLoginRequest } from "@/lib/login-assist";
 import { OVERLAY_AUTOMATION_BYPASS } from "@/lib/overlay-bridge";
 import { ScreenshotExports } from "@/long-screenshot/exports";
 import type { SessionManager } from "@/session-manager/manager";
@@ -63,6 +64,7 @@ import {
   handlePress,
   handleSelect,
 } from "./interaction";
+import { handleLoginAssist } from "./login-assist";
 import {
   handleNavigate,
   handleNavigateBack,
@@ -83,6 +85,7 @@ import {
   handleRecordAwait,
   handleRecordStart,
   handleRecordStop,
+  isRecordingSession,
   type RecordRuntimeDeps,
 } from "./record";
 import { handleFullPageScreenshot } from "./screenshot-full-page";
@@ -199,7 +202,7 @@ export class ToolDispatcher {
   private readonly manualControl = new Map<string, "pausing" | "held" | "needs_observation">();
   private readonly sessionOperations = new Map<
     string,
-    { sessionId: string; settled: Promise<void> }
+    { sessionId: string; settled: Promise<void>; login: boolean }
   >();
   /**
    * Per-rpc-id `AbortController` registry. Populated inside
@@ -348,6 +351,8 @@ export class ToolDispatcher {
     this.inflightAbortControllers.set(req.id, ac);
     const taskId = (req.params as { session_id?: string } | undefined)?.session_id;
     const manualState = taskId ? this.manualControl.get(taskId) : undefined;
+    const login =
+      req.method === "tool.request_help" && isLoginRequest(req.params as RequestHelpParams);
     let settleOperation: (() => void) | undefined;
     let body: ResponseFrame;
     let startedSession: string | null = null;
@@ -373,10 +378,30 @@ export class ToolDispatcher {
         } satisfies RpcError;
       }
       if (taskId) {
+        // Reserve only this task while its user signs in. Refuse concurrent
+        // capture/input, including operations that started before this call.
+        for (const [id, operation] of this.sessionOperations) {
+          if (operation.sessionId !== taskId || (!login && !operation.login)) continue;
+          if (req.method === "tool.session_stop") {
+            this.inflightAbortControllers.get(id)?.abort();
+            await operation.settled;
+            continue;
+          }
+          throw {
+            code: "permission_denied",
+            message: "Task busy during login assistance",
+          } satisfies RpcError;
+        }
+        if (login && (isRecordingSession(taskId) || this.debug?.isCapturing(taskId))) {
+          throw {
+            code: "permission_denied",
+            message: "Login assistance cannot run during capture",
+          } satisfies RpcError;
+        }
         const settled = new Promise<void>((resolve) => {
           settleOperation = resolve;
         });
-        this.sessionOperations.set(req.id, { sessionId: taskId, settled });
+        this.sessionOperations.set(req.id, { sessionId: taskId, settled, login });
       }
       if (sessionId) this.onBrowserControlResumed?.(sessionId);
       // Best-effort context must never prevent the requested operation.
@@ -899,6 +924,15 @@ export class ToolDispatcher {
           this.cdp ? { cdp: this.cdp, tabsApi: chromeTabsApi, signal } : undefined,
         );
       case "tool.request_help":
+        if (isLoginRequest(req.params as RequestHelpParams)) {
+          return handleLoginAssist(
+            this.sessions,
+            req.params as RequestHelpParams,
+            this.interactionPreferences,
+            signal,
+            this.cdp,
+          );
+        }
         return handleRequestHelp(this.sessions, req.params as RequestHelpParams, {
           preferences: this.interactionPreferences,
           tabsApi: chromeTabsApi,

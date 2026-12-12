@@ -13,6 +13,9 @@ import logoUrl from "../../assets/logo.png";
 
 export interface HelpRequestData {
   id: string;
+  loginAssist?: boolean;
+  // Local layout reference only. Never included in an extension message.
+  loginField?: HTMLInputElement;
   prompt: string;
   /** Custom overlay title; falls back to i18n when omitted. */
   title?: string;
@@ -182,6 +185,99 @@ function measure(selectors: string[]): Box[] {
 }
 
 export function HelpRequestOverlay({ request }: Props) {
+  if (request?.loginAssist) return <LoginBanner request={request} />;
+  return <StandardHelpOverlay request={request} />;
+}
+
+// No text input or manual "continue" path on a password-manager handoff.
+function LoginBanner({ request }: { request: HelpRequestData }) {
+  const [box, setBox] = useState<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    const position = () => {
+      const field = request.loginField;
+      setBox(field?.isConnected ? field.getBoundingClientRect() : null);
+    };
+    position();
+    if (!request.loginField) return;
+    const resize = new ResizeObserver(position);
+    resize.observe(request.loginField);
+    window.addEventListener("scroll", position, true);
+    window.addEventListener("resize", position);
+    return () => {
+      resize.disconnect();
+      window.removeEventListener("scroll", position, true);
+      window.removeEventListener("resize", position);
+    };
+  }, [request.loginField]);
+  const top = box && box.top + box.height / 2 > window.innerHeight / 2;
+  return (
+    <>
+      {box && box.width > 0 && box.height > 0 && (
+        <div
+          data-slot="login-field"
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            top: box.top,
+            left: box.left,
+            width: box.width,
+            height: box.height,
+            pointerEvents: "none",
+            zIndex: 2147483646,
+            borderRadius: 6,
+            boxShadow: "0 0 0 2px #f97316, 0 0 0 6px #f9731629",
+          }}
+        />
+      )}
+      <aside
+        data-slot="login-assist"
+        aria-label="Pagehand 登录辅助"
+        style={{
+          position: "fixed",
+          right: 16,
+          ...(top ? { top: 16 } : { bottom: 16 }),
+          zIndex: 2147483647,
+          width: "min(350px, calc(100vw - 32px))",
+          padding: "13px 16px",
+          boxSizing: "border-box",
+          border: "1px solid #dedede",
+          borderRadius: 14,
+          background: "#fff",
+          color: "#202021",
+          boxShadow: "0 6px 26px #17171720",
+          font: "14px/1.55 system-ui, sans-serif",
+          pointerEvents: "auto",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <img alt="" src={logoUrl} width={20} height={20} />
+          <strong style={{ flex: 1, overflowWrap: "anywhere" }}>{request.title}</strong>
+          <button
+            type="button"
+            data-slot="login-cancel"
+            onClick={request.onCancel}
+            style={{
+              borderRadius: 7,
+              background: "#f2f2f3",
+              color: "#343434",
+              cursor: "pointer",
+              border: "none",
+              padding: "5px 10px",
+              font: "inherit",
+            }}
+          >
+            取消
+          </button>
+        </div>
+        <div role="status" style={{ marginTop: 7, color: "#52525b" }}>
+          {request.prompt}
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function StandardHelpOverlay({ request }: Props) {
   const { t } = useTranslation("extension");
   const isCompact = request?.displayMode === "compact";
   const effectiveSelectors = isCompact ? EMPTY_SELECTORS : (request?.selectors ?? EMPTY_SELECTORS);

@@ -9,10 +9,11 @@ import { createCaptureSuppressController } from "@/content/capture-suppress";
 import { HelpRequestOverlay } from "@/content/HelpRequestOverlay";
 import { createHelpRequestData } from "@/content/help-request";
 import { createInputPassthroughController } from "@/content/input-passthrough";
-import { TabIconTinter } from "@/content/tab-icon";
+import { loginContent } from "@/content/login-assist";
 import overlayCss from "@/content/overlay.css?inline";
 import { OverlayController, shouldShowAgentControlOverlay } from "@/content/overlay-controller";
 import { RecordOverlay } from "@/content/RecordOverlay";
+import { TabIconTinter } from "@/content/tab-icon";
 import {
   type CaptureSuppressAck,
   type CaptureSuppressMessage,
@@ -36,6 +37,7 @@ import {
   isInputPassthroughMessage,
 } from "@/lib/input-passthrough-bridge";
 import { getControlHintsHidden, STORAGE_KEYS } from "@/lib/instance-id";
+import { LOGIN_STEP, type LoginMessage, type LoginState } from "@/lib/login-assist";
 import {
   isOverlayAgentOverlayResetMessage,
   isOverlayAgentStateMessage,
@@ -73,7 +75,8 @@ export default defineContentScript({
   matches: ["<all_urls>"],
   runAt: "document_end",
   allFrames: false,
-  cssInjectionMode: "ui",
+  // overlay.css is already passed to the shadow root via ?inline.
+  cssInjectionMode: "manual",
 
   async main(ctx) {
     if (window.top !== window) return;
@@ -181,6 +184,16 @@ export default defineContentScript({
       const overlayState = overlays.snapshot();
       const controlOverlayVisible = shouldShowAgentControlOverlay(overlayState);
       const manual = overlayState.controlMode === "manual";
+      // The user's login/recording handoff must also suspend the icon timer.
+      tabIcon.apply(
+        overlayState.controlMode === "control" &&
+          !overlayState.controlHintsHidden &&
+          overlayState.activeSessionId !== null &&
+          !overlayState.activeHelp &&
+          !overlayState.activeRecord &&
+          !overlayState.suppressControlAfterRecord,
+        overlayState.activeAgentName,
+      );
       // Leaving control (including help/record UI) must not retain click leases.
       if (!controlOverlayVisible || manual) inputPassthrough.reset();
       const interactiveOverlayVisible =
@@ -257,13 +270,6 @@ export default defineContentScript({
         state.agentName ?? null,
         state.taskName ?? null,
       );
-      const snapshot = overlays.snapshot();
-      tabIcon.apply(
-        snapshot.controlMode === "control" &&
-          snapshot.activeSessionId !== null &&
-          !snapshot.controlHintsHidden,
-        snapshot.activeAgentName,
-      );
       renderAll();
     }
 
@@ -311,8 +317,10 @@ export default defineContentScript({
       }
     }
 
+    const login = loginContent(overlays, renderAll);
     const onMessage = (
       message:
+        | LoginMessage
         | BorrowRequestMessage
         | BorrowCancelMessage
         | HelpRequestMessage
@@ -327,9 +335,27 @@ export default defineContentScript({
         | OverlayAutomationBypassMessage,
       _sender: chrome.runtime.MessageSender,
       sendResponse: (
-        response: BorrowResponseMessage | HelpAckMessage | CaptureSuppressAck | InputPassthroughAck,
+        response:
+          | BorrowResponseMessage
+          | HelpAckMessage
+          | CaptureSuppressAck
+          | InputPassthroughAck
+          | LoginState,
       ) => void,
     ) => {
+      if (
+        message &&
+        typeof message === "object" &&
+        "type" in message &&
+        message.type === LOGIN_STEP
+      ) {
+        try {
+          sendResponse(login.receive(message));
+        } catch {
+          sendResponse("blocked");
+        }
+        return false;
+      }
       if (isCaptureSuppressMessage(message)) {
         return captureSuppress.handleMessage(message, sendResponse);
       }
@@ -554,6 +580,7 @@ export default defineContentScript({
     chrome.storage.onChanged.addListener(onStorageChange);
 
     ui.mount();
+    window.addEventListener("pagehide", login.clear);
     chrome.runtime.onMessage.addListener(onMessage);
     void requestOverlayState();
 
@@ -581,6 +608,9 @@ export default defineContentScript({
     hostObserver.observe(document.documentElement, { childList: true, subtree: false });
 
     ctx.onInvalidated(() => {
+      window.removeEventListener("pagehide", login.clear);
+      login.clear();
+      tabIcon.clear();
       inputPassthrough.reset();
       hostObserver.disconnect();
       chrome.runtime.onMessage.removeListener(onMessage);

@@ -144,6 +144,10 @@ export class DebugManager {
     const context = this.sessions.get(sessionId);
     return context !== null && isAgentControlledTab(context, tabId);
   }
+  isCapturing(sessionId: string): boolean {
+    const owner = this.sessions.get(sessionId);
+    return !!owner && (this.starting.has(owner) || !!this.active(sessionId));
+  }
   private active(sessionId: string, tabId?: number): RunState | undefined {
     return [...this.runs.values()].find(
       ({ run, owner }) =>
