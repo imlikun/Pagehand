@@ -88,7 +88,7 @@ jobs:
         shell: bash
         run: sudo apt-get update && sudo apt-get install -y musl-tools
 
-      - name: Build bsk
+      - name: Build Pagehand CLI
         shell: bash
         run: cargo build --release --locked -p bsk --target "${{ matrix.target }}"
 
@@ -99,7 +99,9 @@ jobs:
           set -euo pipefail
           VERSION="${{ needs.resolve.outputs.version }}"
           ARCHIVE="bsk-v${VERSION}-${{ matrix.target }}.tar.gz"
-          tar -czf "$ARCHIVE" -C "target/${{ matrix.target }}/release" bsk
+          BIN_DIR="target/${{ matrix.target }}/release"
+          cp -p "$BIN_DIR/ph" "$BIN_DIR/bsk"
+          tar -czf "$ARCHIVE" -C "$BIN_DIR" ph bsk
           echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
 
       - name: Package archive (Windows)
@@ -108,7 +110,9 @@ jobs:
         run: |
           $version = "${{ needs.resolve.outputs.version }}"
           $archive = "bsk-v${version}-${{ matrix.target }}.zip"
-          Compress-Archive -Path "target/${{ matrix.target }}/release/bsk.exe" -DestinationPath $archive -Force
+          $binDir = "target/${{ matrix.target }}/release"
+          Copy-Item -LiteralPath "$binDir/ph.exe" -Destination "$binDir/bsk.exe"
+          Compress-Archive -LiteralPath "$binDir/ph.exe", "$binDir/bsk.exe" -DestinationPath $archive -Force
           "ARCHIVE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Upload artifact
@@ -146,7 +150,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.resolve.outputs.tag }}
-          name: bsk CLI ${{ needs.resolve.outputs.version }}
+          name: Pagehand CLI ${{ needs.resolve.outputs.version }}
           make_latest: true
           generate_release_notes: true
           files: |
