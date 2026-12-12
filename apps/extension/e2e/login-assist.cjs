@@ -52,7 +52,7 @@ async function run() {
     client.on("message", (raw) => {
       const msg = JSON.parse(raw);
       if (msg.method === "system.handshake") console.log("Fixture build", msg.params.version);
-      if (msg.method === "system.handshake" && msg.params.version === "0.3.5-login.1") {
+      if (msg.method === "system.handshake" && msg.params.version === "0.3.5") {
         socket = client;
         client.send(
           JSON.stringify({

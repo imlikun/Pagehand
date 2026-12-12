@@ -1,20 +1,20 @@
-# BrowserSkill — Privacy Policy
+# Pagehand — Privacy Policy
 
-**Last updated:** September 30, 2026
+**Last updated:** December 12, 2026
 
-This Privacy Policy describes how the **BrowserSkill** browser extension (the "Extension") handles information when you install and use it. BrowserSkill is published as part of the open-source [BrowserSkill](https://github.com/Tencent/BrowserSkill) project. The source code is publicly auditable.
+This notice describes how the [Pagehand extension](https://github.com/imlikun/Pagehand) handles information. Pagehand is independently maintained and based on [Tencent BrowserSkill](https://github.com/Tencent/BrowserSkill).
 
 If you have questions about this policy, please open an issue in the project repository.
 
 ---
 
-## 1. What BrowserSkill Does
+## 1. What Pagehand Does
 
-BrowserSkill lets a user-directed AI agent drive a Chromium browser through the `bsk` command-line tool. By default the Extension connects to a daemon on the same computer. Users can instead explicitly pair with a server running `bsk` or a compatible third-party gateway. In that mode, automation data is sent to the selected server. The Extension does not independently call an AI provider.
+Pagehand lets a user-directed AI agent drive a Chromium browser through the `bsk` command-line tool. By default the Extension connects to a daemon on the same computer. Users can instead explicitly pair with a server running `bsk` or a compatible third-party gateway. In that mode, automation data is sent to the selected server. The Extension does not independently call an AI provider.
 
 ## 2. Single Purpose
 
-The Extension exposes browser automation primitives to the user's selected BrowserSkill daemon or compatible gateway so an AI agent can interact with web pages on the user's behalf. Local connections use loopback WebSocket; remote connections use authenticated WSS. Remote upload and download are unsupported in this version.
+The Extension exposes browser automation primitives to the user's selected Pagehand daemon or compatible gateway so an AI agent can interact with web pages on the user's behalf. Local connections use loopback WebSocket; remote connections use authenticated WSS. Remote upload and download are unsupported in this version.
 
 Optional website debugging helps the user or their agent inspect requests, page behavior and performance in the same authorized browser task, with browser-local history for later review.
 
@@ -24,6 +24,7 @@ Depending on the commands the user (via their AI agent) sends to the selected da
 
 | Category | What is accessed | Why |
 |---|---|---|
+| **Login assistance** | Public login and return routes and a page marker supplied by the task, tab and document IDs, and field types and visibility. | Focus the account field and report when the original task tab meets the return criteria. This flow does not read form values, saved account lists or passwords. |
 | **Web page content** | The DOM, accessibility tree, HTML, and screenshots of pages controlled in the "Agent Window," tabs borrowed according to the browser's confirmation setting, or pages selected for user-initiated Quick Actions. | Required to read pages, locate elements, verify results, and capture requested screenshots. |
 | **User input simulated by the agent** | Mouse clicks, keystrokes, and form values that the AI agent dispatches through the Chrome DevTools Protocol (CDP). | Required to perform automation actions the user has asked the agent to do. |
 | **Website debugging evidence** | For the selected tab while capture is active: request URLs, methods, headers, request and response bodies when available, status, timing, errors and related network metadata; console messages; agent actions and supported manual input, click, submission and navigation events; bounded visible page text, form-field values and page/performance context. Configured HTTP rules and replay outcomes are also recorded. | Used to inspect and reproduce website behavior, associate operations with requests and page changes, analyze performance, and review or export debugging history. |
@@ -35,9 +36,9 @@ Depending on the commands the user (via their AI agent) sends to the selected da
 
 ## 4. Data Collection Boundaries
 
-- The Extension sends automation results only to the daemon or gateway the user selects. BrowserSkill's authors do not receive telemetry or operate a mandatory hosted service.
+- The Extension sends automation results only to the daemon or gateway the user selects. Pagehand's authors do not receive telemetry or operate a mandatory hosted service.
 - The Extension does not independently call LLM, AI or cloud APIs and contains no AI provider API keys.
-- BrowserSkill does not enumerate the browser's browsing-history database, bookmarks, saved passwords or autofill databases. Website debugging creates its own history of the selected tab's activity during capture; this is separate from the browser's browsing-history database. Download handling supports user-requested screenshot exports and the download initiated by an active local `bsk download` call; it does not enumerate download history.
+- Pagehand does not enumerate the browser's browsing-history database, bookmarks, saved passwords or autofill databases. Website debugging creates its own history of the selected tab's activity during capture; this is separate from the browser's browsing-history database. Download handling supports user-requested screenshot exports and the download initiated by an active local `bsk download` call; it does not enumerate download history.
 - Website debugging starts only when explicitly requested by the user or their agent. Each capture targets one task-created or borrowed tab per task, including network evidence from its frames. Merely opening a tab or moving it into the Agent Window does not authorize capture. During capture, supported manual actions in the selected page are recorded as well as agent actions.
 - Stopping capture, returning or closing its tab, ending its task, or disconnecting stops new collection but does not delete saved debugging history. After a browser or extension restart, unfinished captures are recovered as interrupted rather than automatically resumed.
 - Automation uses the existing browser profile. Controlled pages may expose personal data and signed-in website sessions; pairing with a server allows its Agent to operate those pages.
@@ -47,16 +48,17 @@ Depending on the commands the user (via their AI agent) sends to the selected da
 
 The Extension requests the following Chrome permissions. Each is used solely for the single purpose described above.
 
-- **`debugger`** — Attach the Chrome DevTools Protocol to tabs selected for automation or user-initiated capture, so BrowserSkill can observe, interact with, and capture those pages. During explicitly started website debugging, it also reads network headers and bodies, console and performance evidence, observes page actions and field values, and applies explicitly configured task-local HTTP rules and request replays.
+- **`debugger`** — Attach the Chrome DevTools Protocol to tabs selected for automation or user-initiated capture, so Pagehand can observe, interact with, and capture those pages. During explicitly started website debugging, it also reads network headers and bodies, console and performance evidence, observes page actions and field values, and applies explicitly configured task-local HTTP rules and request replays.
 - **`activeTab`** — Allow temporary access to the active tab when the user invokes the Extension, for user-initiated Quick Actions.
 - **`scripting`** — Inject the full-page screenshot helper into the selected page when it is missing, such as after an extension reload.
 - **`webNavigation`** — Track page navigation and frames so captures, recordings, and human-help completion checks follow the correct document.
 - **`tabs`** — Inspect, create, and close tabs in the Agent Window; query tab metadata.
+- **`tabGroups`** marks eligible controlled tabs with an orange group and removes the marker when control ends. Browser settings govern how native groups are displayed, saved and synced.
 - **`windows`** — Create and manage the dedicated Agent Window that isolates agent activity from the user's normal browsing.
 - **`alarms`** — Periodically wake the service worker to keep the selected connection alive and renew remote device authorization.
 - **`idle`** — Detect when the device returns from idle/locked so the Extension can promptly re-establish the selected WebSocket connection after the machine wakes. No idle data is stored or transmitted.
 - **`notifications`** — Request user approval before borrowing a user-owned tab when browser confirmation is enabled, and alert the user when an active task requests human assistance, such as login or verification, when human-help requests are enabled. Notifications support the user's browser task and are not used for advertising or promotional messages.
-- **`downloads`** — Save screenshots, including full-page captures, when the user explicitly exports them from the preview. Also correlate and route the one browser download initiated by an active `bsk download` command. If that claimed transaction fails, BrowserSkill cancels an in-progress file or removes its completed temporary browser file. It is not used to enumerate download history or alter unrelated downloads.
+- **`downloads`** — Save screenshots, including full-page captures, when the user explicitly exports them from the preview. Also correlate and route the one browser download initiated by an active `bsk download` command. If that claimed transaction fails, Pagehand cancels an in-progress file or removes its completed temporary browser file. It is not used to enumerate download history or alter unrelated downloads.
 - **`storage`** — Persist a random instance ID, optional label, and feature preferences in `chrome.storage.local`. Remote credentials and website debugging history are stored separately in extension-origin IndexedDB, outside these settings.
 - **Host permission `<all_urls>`** — Inject a small status overlay (showing "Agent Active") on pages controlled by the agent, and enable automation across whatever sites the user directs the agent to. Remote connections also use this permission for the selected endpoint. Remote page-content access requires a task-created or explicitly borrowed tab.
 
@@ -64,7 +66,7 @@ The Extension requests the following Chrome permissions. Each is used solely for
 
 Local mode connects to the loopback daemon (default port **52800**). Remote mode sends pairing and renewal requests over HTTPS and automation traffic over authenticated WSS to the endpoint the user explicitly selects. Plain HTTP/WS is allowed only on loopback for development. Pairing secrets are removed from the URL before network requests.
 
-The selected server receives task results, including requested page content, screenshots, recording traces, tab metadata and requested website debugging evidence, which can include retained request/response headers and bodies, console messages and field values. Agents and gateway operators may retain or forward those results under their own policies. In remote mode, enabled operation audit is stored on the daemon's server, not on the browser computer. BrowserSkill does not operate a required intermediary service.
+The selected server receives task results, including requested page content, screenshots, recording traces, tab metadata and requested website debugging evidence, which can include retained request/response headers and bodies, console messages and field values. Agents and gateway operators may retain or forward those results under their own policies. In remote mode, enabled operation audit is stored on the daemon's server, not on the browser computer. Pagehand does not operate a required intermediary service.
 
 Website debugging history is saved in the current browser profile even when connected to a remote daemon. It is available in the Extension's history page without a daemon connection. The owning agent can request retained evidence while its task retains access to the target tab; ending that task or releasing the tab revokes that agent access, while the user can still review or export local history. Saving history does not automatically upload the entire archive to the selected server. Exported JSON files include retained evidence and can be shared by the user.
 
@@ -112,7 +114,7 @@ Website debugging redacts recognized credential headers (such as Authorization, 
 
 ## 11. Open Source and Auditability
 
-BrowserSkill is open source. Anyone can verify the claims in this policy by reading the source code in the project repository. The Extension contains no obfuscated or minified code paths that hide network calls.
+Pagehand is open source. Anyone can verify the claims in this policy by reading the source code in the project repository. The Extension contains no obfuscated or minified code paths that hide network calls.
 
 ## 12. Changes to This Policy
 
@@ -120,4 +122,4 @@ If this policy changes materially, the **Last updated** date above will change a
 
 ## 13. Contact
 
-For privacy-related questions or requests, please open an issue in the BrowserSkill project repository.
+For privacy-related questions or requests, please open an issue in the Pagehand project repository.

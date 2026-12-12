@@ -51,7 +51,7 @@ function Invoke-PagehandLogin {
     if ($sessionInfo.interaction.request_help -cne 'enabled') { return 'disabled' }
     $browsers = @(Invoke-PagehandLocalClient @('browsers') | Where-Object { $_.instance_id -ceq $sessionInfo.browser_instance_id })
     if ($browsers.Count -ne 1 -or $browsers[0].unresponsive) { return 'unavailable' }
-    if ($browsers[0].extension_version -cne '0.3.5-login.1') { return 'extension_required' }
+    if ($browsers[0].extension_version -cne '0.3.5') { return 'extension_required' }
 
     $target = "pagehand:login:v1|$Login|$ReturnTo|$Ready"
     $answer = Invoke-PagehandLocalClient @('request-help','--session',$Session,'--tab-id',"$TabId",

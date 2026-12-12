@@ -1,9 +1,19 @@
-# Changelog
+# Pagehand 版本记录
 
-All notable changes to BrowserSkill will be documented in this file.
-The format is based on [Keep a Changelog](https://keepachangelog.com/).
+## 0.3.5
 
-Starting from 0.2.0, CLI / Extension / DSH Plugin share the same version number.
+- 从 0.3.4 升级，保留橙色控制提示和主动接管，增加[登录辅助](docs/login-assist.zh-CN.md)。
+- 在任务创建的标签页聚焦账号输入框。用户选择并确认账号后，核对原标签页、目标地址及可见标记，确认页面稳定后通知原任务。
+- 暂停人工操作期间的标签图标定时器。交接、取消和超时均有回归测试。
+- 安装脚本默认从本仓库查找 CLI 发布包。现有安装沿用 CLI 与守护进程 0.3.3+vendor.1、协议 1.3，扩展权限不变。
+
+## [0.3.4](https://github.com/imlikun/Pagehand/releases/tag/pagehand-v0.3.4)
+
+- 支持在任务页面主动接管和交还。手动操作期间保留会话，交还后助手重新获取页面状态。
+
+## BrowserSkill 历史记录
+
+以下为原项目的历史记录。Pagehand 的浏览器扩展独立编号。
 
 ## [0.3.2] - 2026-09-30
 

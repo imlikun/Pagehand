@@ -36,7 +36,7 @@ export default defineConfig({
     name: "Pagehand",
     short_name: "Pagehand",
     description:
-      "Let AI agents use your logged-in browser in a separate Agent Window—without interrupting your work. Powered by the ph CLI.",
+      "和 AI 助手一起用浏览器。橙色标记告诉你谁在操作，随时可以接管和交还。登录时由你选账号，回到目标页后助手继续。",
     // Flat debugger sessions are required to address out-of-process iframes.
     minimum_chrome_version: "125",
     permissions: [
@@ -61,7 +61,7 @@ export default defineConfig({
       128: "icon/128.png",
     },
     action: {
-      default_title: "BrowserSkill",
+      default_title: "Pagehand",
       default_icon: {
         16: "icon/16.png",
         32: "icon/32.png",

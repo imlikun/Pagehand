@@ -8,8 +8,8 @@ switch ($args[0]) {
     }
     'browsers' {
         if ($env:LOGIN_TEST_CASE -eq 'disabled') { exit 1 }
-        $version = if ($env:LOGIN_TEST_CASE -eq 'old') {'0.3.4'} else {'0.3.5-login.1'}
-        @(@{instance_id='other';extension_version='0.3.5-login.1'},@{instance_id='fixture';extension_version=$version}) | ConvertTo-Json
+        $version = if ($env:LOGIN_TEST_CASE -eq 'old') {'0.3.4'} else {'0.3.5'}
+        @(@{instance_id='other';extension_version='0.3.5'},@{instance_id='fixture';extension_version=$version}) | ConvertTo-Json
     }
     'request-help' {
         if ($args[1] -cne '--session' -or $args[2] -cne 'test-1' -or $args[3] -cne '--tab-id' -or $args[4] -cne '42' -or

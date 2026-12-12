@@ -1,126 +1,35 @@
-# BrowserSkill 0.3.2 自维护说明
+# Pagehand 自维护说明
 
-本仓库是 [Tencent/BrowserSkill](https://github.com/Tencent/BrowserSkill) 的自维护分支，把 CLI、守护进程、浏览器扩展与宿主侧集
-成整体固定在 **0.3.2**，并补上「被控窗口显示控制方」的能力。上游代码保持 MIT 许可，上游关系不变：`origin` 仍指向
-Tencent/BrowserSkill，本仓库只新增维护分支，不修改上游 `main`。
+[imlikun/Pagehand](https://github.com/imlikun/Pagehand) 使用自己的 `main` 作为默认产品分支。`line/0.3.2` 保留既有维护线的历史。扩展版本独立递增。日常构建和更新以本仓库的代码为准。
 
-## 1. 基线
+## 1. 版本和来源
 
-| 组件 | 版本 | 来源 |
+| 组件 | 版本 | 说明 |
 | --- | --- | --- |
-| 源码基线 | `75ba2949d9abce07931534f8382a055ddb447b9c` | 上游 `release/0.3.2` 合并提交 |
-| 上游标签 | `cli-v0.3.2` / `ext-v0.3.2` / `dsh-plugin-v0.3.2` | 同一提交 |
-| CLI / 守护进程 | 0.3.2（协议 1.3） | `crates/bsk-cli` |
-| 扩展 | 0.3.2（MV3） | `apps/extension` |
-| 宿主插件 | `packages/dsh-plugin-browserskill` 0.3.2；本机实际启用的是 WorkBuddy / Codex 的 `browser-skill` 技能，由 `bsk install-skill` 同步 | 同上 |
+| 浏览器扩展 | 0.3.5 | 基于 Pagehand 0.3.4 主动接管版，新增登录辅助 |
+| CLI 与守护进程 | 0.3.3+vendor.1 | 通信协议 1.3，保留已有会话交接方式 |
+| 宿主插件 | 0.3.2 | 沿用维护线原版本 |
+| 原始代码 | [BrowserSkill 0.3.2](https://github.com/Tencent/BrowserSkill/commit/75ba2949d9abce07931534f8382a055ddb447b9c) | 保留 [MIT 许可](LICENSE) |
 
-维护分支：`line/0.3.2`。这是**产品主线**，不是临时锁定：0.5.x 删除了仍在使用的能力，本线保留 0.3.2 的功能集，并在其上叠加
-自己的需求。上游只挑修复回移（见 `BACKPORT.md`），不做自动合并，也不跟随功能改版。
+Pagehand 采用独立的更新节奏。对其他项目的修复逐项评估和验证，见[修复清单](BACKPORT.md)。
 
-登录辅助测试版在主动接管版 `0.3.4` 上开发，扩展版本名为 `0.3.5-login.1`，Chrome 清单版本为 `0.3.5`。配套 CLI 和守护进程仍为 `0.3.3+vendor.1`，通信协议为 `1.3`。
+## 1.1 兼容性
 
-## 1.1 品牌与命令名
+日常使用的名称为 **Pagehand（页手）**。本地命令为 `ph`，旧任务可继续使用兼容的 `bsk` 入口。环境变量 `BSK_*`、数据目录 `~/.bsk`、技能名称 `browser-skill` 和协议包名保持不变，以便沿用已配置的客户端。
 
-对外品牌是 **Pagehand**（中文「页手」），与上游 BrowserSkill 明确区隔：
+## 2. 协作功能
 
-| 位置 | 值 |
-| --- | --- |
-| 仓库名 | `pagehand` |
-| 扩展清单 `name` | `Pagehand`（`short_name` 同） |
-| 图标 | `apps/extension/public/icon/{16,32,48,128}.png`，Windows 图标 `dist/pagehand.ico` |
-| CLI 可执行文件 | `ph.exe`，帮助与 `--version` 均显示 `ph` |
+- **控制方提示**　创建会话时可传 `--agent-name` 或 `BSK_AGENT_NAME`。页面顶部显示控制方，名称经过控制字符过滤并限制在 32 个字符内。
+- **橙色标记**　任务页使用橙色边框和站点图标提示。支持原生标签组时，Pagehand 尝试为合适的标签页添加无标题橙色分组，跳过已有分组和置顶标签。浏览器决定原生标签组的外观与同步方式。该实现参考了 [BrowserSkill #507](https://github.com/Tencent/BrowserSkill/pull/507)。
+- **主动接管与交还**　用户点击「接管」后，Pagehand 等待当前输入完成或取消，并保留会话。用户点击「交还给助手」后，任务先重新观察页面。相关设计可参考 [BrowserSkill 的人机协作说明](https://github.com/Tencent/BrowserSkill/blob/7e300ff6a35b326ac9abd03f315f30769ad01861/docs/shared-browser-control.zh-CN.md)。
+- **登录辅助**　原任务调用 [Login-Assist.ps1](Login-Assist.ps1) 指定登录入口、返回页和成功标记。用户在浏览器里选账号并确认登录。扩展核对原标签页和返回条件后通知原任务。
 
-**刻意不改**的内部标识：环境变量前缀 `BSK_*`、数据目录 `~/.bsk`、协议名与包名（`bsk-cli` / `bsk_protocol`）。
-这些是磁盘与协议契约，改名要迁移现有守护进程、审计目录与技能，收益低而风险高。迁移到 `PH_*` / `~/.pagehand` 属于独立的一次性动作，
-需要时再单独做。
+## 3. 扩展构建与更新
 
-迁移期兼容：安装时同时放一份 `bsk.exe`（与 `ph.exe` 同一二进制），旧脚本与旧技能文本不会立刻失效；确认全部切换后可删。
+扩展构建、安装和回滚前的准备见[中文说明](README.zh-CN.md)。命令行脚本与端到端测试的版本校验需要随扩展版本同步更新。登录辅助的场景和隔离测试命令见[开发说明](docs/login-assist.zh-CN.md)。
 
-## 2. 相对 0.3.2 的改动
+安装脚本默认查找本仓库发布的 CLI 包。仅包含扩展的发布包没有 CLI 所需的 `version.json`，现有 Pagehand 用户更新扩展时无需运行安装脚本。首次构建 CLI 需 Rust 工具链和系统编译依赖，在仓库根目录执行 `cargo build --release -p bsk --locked`。
 
-1. **控制方名字**：`session.start` 新增可选字段 `agent_name`，由 CLI 参数 `--agent-name <NAME>`（或环境变量
-   `BSK_AGENT_NAME`）提供，经守护进程透传到扩展会话上下文；`tool.session_start` 的 `agent_name` 经
-   `sanitizeAgentName()` 去控制字符并截断到 32 字符。
-2. **橙色控制提示**：`ControlOverlay` 在原有呼吸式橙色内发光之外，增加 3px 实心橙框与固定在页面顶部的控制条，显示
-   「Codex 正在控制」这类文案与会话简称；无名字时显示「未知 Agent」。提示随控制权状态在每个窗口独立渲染，用户接管、
-   交还、断连、会话结束时立即清除。
-3. **更新通道**：`DEFAULT_MANIFEST_URL` 指向本仓库的 releases，`bsk update` 不会再把 0.3.2 拉到上游 0.5.x。
-4. **被控标签变橙**：`tabGroups` 权限 + `chrome.tabs.group` 把被控标签放进橙色标签组，组名即控制方名字；同时内容脚本把
-   favicon 换成橙底首字母徽标（页面自带图标会被记住并原样还原）。用户自己分过组的标签不动，会话结束只解散自己创建的组。
-5. **主动接管**。在任务页点「接管」，Pagehand 会等正在执行的输入结束或取消，再让用户操作原页面。点「交还给助手」后，助手需要重新观察页面再继续。助手发起的人工协助开关独立生效。配套守护进程在人工控制期间保留会话，并在交还后重新计算空闲时间。 [上游 0.4.0 人机协作设计](https://github.com/Tencent/BrowserSkill/blob/7e300ff6a35b326ac9abd03f315f30769ad01861/docs/shared-browser-control.zh-CN.md)
+## 4. 回滚
 
-6. **登录辅助**。原任务用 [Login-Assist.ps1](Login-Assist.ps1) 指定登录入口、返回页和登录后标记。用户在 Chrome 里选账号并确认登录。扩展核对返回页面后通知原任务。详见[使用说明与隔离测试](docs/login-assist.zh-CN.md)。
-
-## 3. Windows 构建
-
-本机（无 MSVC、无 Windows SDK）使用 GNU 宿主工具链 + 便携 mingw-w64，一次性的引导步骤：
-
-```bash
-# 1) MSYS2 便携包（清华镜像），解压后安装 mingw-w64 编译器
-curl -L -o msys2.sfx.exe https://mirrors.tuna.tsinghua.edu.cn/msys2/distrib/msys2-x86_64-latest.sfx.exe
-./msys2.sfx.exe -y -o"C:\Users\<user>\AppData\Local\Temp\msys64"
-msys64/usr/bin/bash.exe -lc "pacman-key --init && pacman-key --populate msys2 && pacman -Sy --noconfirm mingw-w64-x86_64-gcc"
-
-# 2) GNU 宿主工具链（USTC 镜像）
-RUSTUP_DIST_SERVER=https://mirrors.ustc.edu.cn/rust-static \
-  rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
-```
-
-构建（`scripts/maintenance/build-windows.sh` 是同一套命令）：
-
-```bash
-export PATH="<msys64>/mingw64/bin:$PATH"
-export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=gcc
-export RUSTFLAGS="-C target-feature=+crt-static"     # 静态链接，产物不依赖 mingw DLL
-cargo build --release -p bsk --locked --target x86_64-pc-windows-gnu -j 6
-
-pnpm install --frozen-lockfile
-pnpm --filter @browser-skill/extension build          # 产物：apps/extension/dist/chrome-mv3
-```
-
-注意：**不要在本机受终端加密软件监控的目录里编译**。其文件过滤驱动会在写大体积 rlib 时卡住 `rustc`（表现为进程 CPU
-停止增长、无 IO）。把源码复制到 `%TEMP%` 下构建，再拷回产物即可。有 MSVC 的机器直接用上游默认命令
-`cargo build --release -p bsk --locked` 亦可。
-
-校验和见 `dist/SHA256SUMS`（0.3.2-pin.1 本机构建）。
-
-## 4. 安装（Windows / Turbo）
-
-1. **CLI**：把 `bsk.exe` 覆盖到 `%USERPROFILE%\.local\bin\bsk.exe`（先 `taskkill /F /IM bsk.exe`，否则文件被占用）。
-2. **关闭自动升级**：`setx BSK_AUTO_UPDATE off`。守护进程的自动升级与 CLI 提示都读这个变量。
-3. **扩展**：把 `dist/chrome-mv3` 复制到固定目录 `%USERPROFILE%\.bsk\extensions\browserskill-0.3.2`，并用
-   `--load-extension=C:\Users\<user>\.bsk\extensions\browserskill-0.3.2` 启动 Turbo：
-   - 桌面 / 开始菜单 / 任务栏三个 `Turbo.lnk` 的「目标」末尾追加该参数，并追加
-     `--silent-debugger-extension-api`：没有它，Chrome 会在地址栏下方永久显示「"Pagehand" 已开始调试此浏览器」，
-     和页内橙条叠成两条。该开关只抑制提示条，**不影响**任何扩展的调试能力——代价是本机任何扩展 attach 调试器都不再提示；
-   - `HKCU\Software\Classes\TurboHTM.*\shell\open\command`、`turbo\shell\open\command` 同步追加，保证从链接冷启动也生效。
-4. **禁用商店版**：扩展 ID `hhcmgoofomhgciiibhipgmgkgnoenaoi` 的 0.5.0 必须停用，否则会与 0.3.2 抢连接。本机用策略实现：
-   `HKCU\Software\Policies\Chromium\ExtensionInstallBlocklist\1 = hhcmgoofomhgciiibhipgmgkgnoenaoi`
-   （Turbo 读的是 `Chromium` 策略根，不是 `Google\Chrome`）。
-5. **重启**：关闭 Turbo → 用改过的快捷方式启动 → `bsk doctor` 应显示 `protocol 1.3` 且浏览器协议一致。
-
-## 5. 回滚
-
-```powershell
-taskkill /F /IM bsk.exe
-copy <backup>\bsk-0.4.1.exe %USERPROFILE%\.local\bin\bsk.exe
-setx BSK_AUTO_UPDATE on            # 或直接删掉该变量
-reg delete "HKCU\Software\Policies\Chromium\ExtensionInstallBlocklist" /f
-# 快捷方式：删除 --load-extension 参数，或直接用 <backup>\*.lnk.bak-<date> 覆盖
-```
-
-商店版扩展会自动恢复；启动一次 Turbo 后 `bsk doctor` 会重新报「协议不一致」——这是回滚成功的标志，再执行
-`bsk update` 即回到上游 0.5.0。
-
-## 6. 验证记录（2026-11-23，本机）
-
-| 项目 | 结果 |
-| --- | --- |
-| 版本锁 | `bsk --version` = 0.3.2；`bsk status` 协议 1.3；`bsk browsers` EXT 0.3.2；商店 0.5.0 `disable_reasons=65536` |
-| 基础操作 | 打开 `127.0.0.1:8899`、`fill #note`、`upload #file` 均成功；`screenshot` 正常出图 |
-| 控制提示 | 两个窗口分别显示「Codex 正在控制 / bqoz」与「WorkBuddy 正在控制 / kpaj」，橙框与顶栏均在 |
-| 标签着色 | 被控标签进入橙色标签组（组名=控制方），favicon 变橙色首字母徽标；结束/接管后恢复原始图标并解散标签组 |
-| 接管 | 点击「中断」后顶栏、橙框、底部胶囊与控制方名字同时消失 |
-| 调试提示条 | 加 `--silent-debugger-extension-api` 后不再出现，页内橙条直接承接该位置 |
-| 标签着色 | favicon 染橙生效；`chrome.tabs.group` 在此 Turbo 分支不渲染分组条（已补 `createProperties.windowId` 仍不显），标签本身上色扩展无权限实现 |
-| 已知限制 | `ph screenshot` 走 CDP 截图，不包含内容脚本的固定层（`position: fixed`），提示需用系统级截图取证 |
+等待任务结束，恢复已备份的扩展目录和同版本调用脚本，重新加载原来的 Pagehand 扩展并核对版本。回到 0.3.4 后使用主动接管，不再调用 0.3.5 的登录辅助入口。回滚扩展无需更改浏览器启动参数、系统策略或共享守护进程。
