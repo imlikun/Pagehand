@@ -5,6 +5,7 @@ import type { RequestHelpParams } from "@/transport/types";
 export const LOGIN_TARGET = "pagehand:login:v1";
 export const LOGIN_STEP = "bsk-login-step";
 export const LOGIN_CANCEL = "bsk-login-cancel";
+export const LOGIN_FRAME_STEP = "pagehand-login-frame-step";
 
 export interface LoginRoute {
   origin: string;
@@ -17,23 +18,55 @@ export interface LoginPlan {
   marker: string;
 }
 
+export function aliyunLoginFrame(plan: LoginPlan): LoginRoute | undefined {
+  if (
+    plan.login.origin === "https://account.aliyun.com" &&
+    plan.login.path === "/login/login.htm"
+  ) {
+    return { origin: "https://passport.aliyun.com", path: "/havanaone/login/login.htm" };
+  }
+}
+
+export function matchesLoginRoute(url: string, route: LoginRoute): boolean {
+  try {
+    const { origin, pathname } = new URL(url);
+    return origin === route.origin && pathname === route.path;
+  } catch {
+    return false;
+  }
+}
+
+export interface LoginPoint {
+  x: number;
+  y: number;
+}
+
 export type LoginMessage =
   | { type: typeof LOGIN_STEP; id: string; action: "clear" }
   | {
       type: typeof LOGIN_STEP;
       id: string;
-      action: "inspect" | "focus" | "watch";
+      action: "inspect" | "prepare" | "watch" | "point";
       plan: LoginPlan;
+      framePoint?: LoginPoint;
     };
+
+export interface LoginFrameMessage {
+  type: typeof LOGIN_FRAME_STEP;
+  action: "prepare" | "point";
+  plan: LoginPlan;
+}
+
+export type LoginReply = LoginState | LoginPoint;
 
 export type LoginState =
   | "login"
+  | "framed"
   | "pending"
   | "outside"
   | "ambiguous"
   | "blocked"
   | "cancelled"
-  | "focused"
   | "ready"
   | "busy"
   | "cleared";

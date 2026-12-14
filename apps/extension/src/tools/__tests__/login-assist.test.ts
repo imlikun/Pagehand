@@ -4,6 +4,7 @@ import {
   LOGIN_CANCEL,
   LOGIN_TARGET,
   type LoginMessage,
+  type LoginReply,
   type LoginState,
   parseLoginPlan,
 } from "@/lib/login-assist";
@@ -67,7 +68,7 @@ describe("login plan", () => {
   });
 });
 
-async function fixture() {
+async function fixture(request = args()) {
   const mgr = new SessionManager({
     agentWindow: {
       create: async () => ({ windowId: 8, initialTabIds: [42] }),
@@ -84,8 +85,8 @@ async function fixture() {
   const frame = { documentId: "doc", documentLifecycle: "active", errorOccurred: false };
   const page: { state: LoginState } = { state: "login" };
   const send = vi.fn(
-    async (_tab: number, message: LoginMessage, _options: object): Promise<LoginState> => {
-      if (message.action === "focus") return "focused";
+    async (_tab: number, message: LoginMessage, _options: object): Promise<LoginReply> => {
+      if (message.action === "point") return { x: 380, y: 240 };
       return message.action === "clear" ? "cleared" : page.state;
     },
   );
@@ -99,10 +100,27 @@ async function fixture() {
     releaseSessionTab: vi.fn(async () => {}),
     getAttachmentId: vi.fn((): string | undefined => undefined),
   };
+  const input = {
+    attach: vi.fn(async () => {}),
+    sendCommand: vi.fn(async (_target: object, _method: string, _params: object) => {}),
+    detach: vi.fn(async () => {}),
+  };
+  const getAllFrames = vi.fn(async () => [
+    {
+      frameId: 3,
+      parentFrameId: 0,
+      parentDocumentId: "doc",
+      documentId: "ali-form",
+      documentLifecycle: "active",
+      errorOccurred: false,
+      url: "https://passport.aliyun.com/havanaone/login/login.htm?fixture=1",
+    },
+  ]);
   vi.stubGlobal("chrome", {
     tabs,
     windows,
-    webNavigation: { getFrame: vi.fn(async () => ({ ...frame })) },
+    webNavigation: { getFrame: vi.fn(async () => ({ ...frame })), getAllFrames },
+    debugger: input,
     runtime: {
       onMessage: {
         addListener: listeners.add.bind(listeners),
@@ -110,8 +128,8 @@ async function fixture() {
       },
     },
   });
-  const start = () => handleLoginAssist(mgr, args(), pref, abort.signal, cdp);
-  const focus = () => send.mock.calls.filter(([, m]) => m.action === "focus");
+  const start = () => handleLoginAssist(mgr, request, pref, abort.signal, cdp);
+  const focus = () => send.mock.calls.filter(([, m]) => m.action === "prepare");
   const cancel = (tabId: number, frameId = 0) => {
     for (const fn of listeners)
       fn({ type: LOGIN_CANCEL, id: focus()[0][1].id }, { tab: { id: tabId }, frameId });
@@ -127,6 +145,8 @@ async function fixture() {
     tabs,
     windows,
     cdp,
+    input,
+    getAllFrames,
     start,
     focus,
     cancel,
@@ -143,12 +163,26 @@ describe("login handoff", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
-  it("focuses once, releases debugger ownership and waits for stable return in one document", async () => {
+  it("clicks the field once without enabling debugger read domains and waits for stable return", async () => {
     const f = await fixture();
     const result = f.start();
     await vi.advanceTimersByTimeAsync(900);
     expect(f.cdp.releaseSessionTab).toHaveBeenCalledWith("mine", 42);
     expect(f.cdp.send).not.toHaveBeenCalled();
+    expect(f.input.attach).toHaveBeenCalledExactlyOnceWith({ tabId: 42 }, "1.3");
+    expect(f.input.sendCommand.mock.calls).toEqual([
+      [
+        { tabId: 42 },
+        "Input.dispatchMouseEvent",
+        { type: "mousePressed", x: 380, y: 240, button: "left", buttons: 1, clickCount: 1 },
+      ],
+      [
+        { tabId: 42 },
+        "Input.dispatchMouseEvent",
+        { type: "mouseReleased", x: 380, y: 240, button: "left", buttons: 0, clickCount: 1 },
+      ],
+    ]);
+    expect(f.input.detach).not.toHaveBeenCalled();
     expect(f.tabs.update).toHaveBeenCalledWith(42, { active: true });
     expect(f.windows.update).toHaveBeenCalledWith(8, { focused: true });
     expect(f.focus()).toHaveLength(1);
@@ -159,6 +193,7 @@ describe("login handoff", () => {
     await vi.advanceTimersByTimeAsync(1400);
     expect(f.listeners.size).toBe(1);
     await vi.advanceTimersByTimeAsync(600);
+    expect(f.input.detach).toHaveBeenCalledExactlyOnceWith({ tabId: 42 });
     expect(await result).toEqual({
       outcome: "completed",
       completed_by: "system",
@@ -176,6 +211,43 @@ describe("login handoff", () => {
     await vi.advanceTimersByTimeAsync(7900);
     expect(await result).toMatchObject({ outcome: "timed_out" });
     expect(f.focus()).toHaveLength(1);
+  });
+  it("routes the Aliyun account click through the exact direct child document", async () => {
+    const f = await fixture(args("https://account.aliyun.com/login/login.htm"));
+    f.page.state = "framed";
+    f.send.mockImplementation(async (_tab, message, options) => {
+      if (JSON.stringify(options).includes("ali-form")) return { x: 20, y: 19 };
+      if (message.action === "point") {
+        expect(message.framePoint).toEqual({ x: 20, y: 19 });
+        return { x: 380, y: 240 };
+      }
+      return f.page.state;
+    });
+    const task = f.start();
+    await vi.advanceTimersByTimeAsync(450);
+    expect(f.input.sendCommand).toHaveBeenCalledTimes(2);
+    f.abort.abort();
+    await task;
+  });
+  it("abandons a replaced child document before sending a pointer event", async () => {
+    const f = await fixture(args("https://account.aliyun.com/login/login.htm"));
+    f.page.state = "framed";
+    const frames = await f.getAllFrames();
+    f.send.mockImplementation(async (_tab, message, options) =>
+      message.action === "point" || JSON.stringify(options).includes("ali-form")
+        ? { x: 10, y: 10 }
+        : "framed",
+    );
+    f.getAllFrames
+      .mockClear()
+      .mockResolvedValueOnce(frames)
+      .mockResolvedValue([{ ...frames[0], documentId: "new-form" }]);
+    const task = f.start();
+    await vi.advanceTimersByTimeAsync(450);
+    expect(f.input.sendCommand).not.toHaveBeenCalled();
+    expect(f.getAllFrames).toHaveBeenCalledTimes(2);
+    f.abort.abort();
+    await task;
   });
   it("does not activate a tab that is already at the verified goal", async () => {
     const f = await fixture();

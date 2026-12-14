@@ -31,7 +31,7 @@ const fixture = createServer((req, res) => {
   res.end(
     '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><style>body { margin: 20vh auto; width: 420px } input,button {display:block; padding:12px; margin:10px}</style>' +
       body +
-      '<script>window.clicks=0; window.submits=0; window.focuses=0;document.addEventListener("click",()=>clicks++);document.addEventListener("submit",e=>{submits++;e.preventDefault()});document.addEventListener("focusin",e=>{if(e.target.id==="account")focuses++});document.querySelector("#confirm")?.addEventListener("click",()=>location.assign("/challenge"));</script>',
+      '<script>window.clicks=0;window.accountClicks=0;window.submits=0;window.focuses=0;document.addEventListener("click",e=>{clicks++;if(e.isTrusted&&e.target.id==="account")accountClicks++});document.addEventListener("submit",e=>{submits++;e.preventDefault()});document.addEventListener("focusin",e=>{if(e.target.id==="account")focuses++});document.querySelector("#confirm")?.addEventListener("click",()=>location.assign("/challenge"));</script>',
   );
 });
 
@@ -52,7 +52,7 @@ async function run() {
     client.on("message", (raw) => {
       const msg = JSON.parse(raw);
       if (msg.method === "system.handshake") console.log("Fixture build", msg.params.version);
-      if (msg.method === "system.handshake" && msg.params.version === "0.3.5") {
+      if (msg.method === "system.handshake" && msg.params.version === "0.3.6") {
         socket = client;
         client.send(
           JSON.stringify({
@@ -104,6 +104,7 @@ async function run() {
       timeout: 12000,
     });
     console.log("Isolated Chromium", browser.browser()?.version());
+    browser.on("serviceworker", (worker) => console.log("Fixture extension worker", new URL(worker.url()).protocol));
     browser.on("requestfailed", (request) =>
       console.log(
         "Fixture request failed",
@@ -114,8 +115,8 @@ async function run() {
     await browser.pages()[0].goto(origin + "/empty");
     await Promise.race([
       handshake.promise,
-      sleep(9000, null, { ref: false }).then(() => {
-        throw new Error("no fixture handshake");
+      sleep(12500, null, { ref: false }).then(() => {
+        throw new Error("no fixture handshake; service workers: " + browser.serviceWorkers().length);
       }),
     ]);
     const session_id = "login-fixture";
@@ -136,6 +137,8 @@ async function run() {
       await active.goto(origin + path);
     };
     const show = active.locator('[data-slot="login-assist"]');
+    const aliyun = "https://account.aliyun.com/login/login.htm";
+    const aliFrame = "https://passport.aliyun.com/havanaone/login/login.htm";
     const assist = (path = "/login", goal = "/done", ms = 12000) =>
       rpc("tool.request_help", {
         session_id,
@@ -164,7 +167,17 @@ async function run() {
     });
     await Promise.race([
       show.waitFor(),
-      result.then((r) => {
+      result.then(async (r) => {
+        console.log("Fixture foreground diagnostics", await swContext.evaluate(async (id) => {
+          const tab = await chrome.tabs.get(id);
+          const win = await chrome.windows.get(tab.windowId);
+          return { active: tab.active, focused: win.focused, minimized: win.state === "minimized" };
+        }, tab_id), await active.evaluate(() => {
+          const input = document.querySelector("#account");
+          const box = input.getBoundingClientRect();
+          return { visibility: document.visibilityState, focused: document.activeElement?.tagName,
+            hit: document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.tagName };
+        }));
         throw new Error("login stopped early " + JSON.stringify(r));
       }),
     ]);
@@ -186,16 +199,14 @@ async function run() {
       await fieldOutline.boundingBox(),
       await active.locator("#account").boundingBox(),
     );
-    assert.deepEqual(await active.evaluate(() => [window.clicks, window.submits]), [0, 0]);
+    await active.waitForFunction(() => window.accountClicks === 1);
+    assert.deepEqual(await active.evaluate(() => [window.clicks, window.submits]), [1, 0]);
     assert.ok(
       await show.locator("img").evaluate((image) => image.complete && image.naturalWidth > 0),
     );
     console.log(
-      "PASS foreground window, active tab, document.activeElement and orange account outline, zero Pagehand clicks/submits",
+      "PASS one trusted account-field click in the active window, zero submits",
     );
-    // Simulate the user's own single click when the address bar retained keyboard focus.
-    await active.locator("#account").click();
-    assert.equal(await active.evaluate(() => window.clicks), 1);
     const busy = await rpc("tool.observe", { session_id, tab_id });
     assert.equal(busy.error?.code, "permission_denied");
     await active.locator("#confirm").click();
@@ -231,12 +242,12 @@ async function run() {
     await active.bringToFront();
     const cancel = assist();
     await show.waitFor();
-    await active.waitForFunction(() => document.activeElement?.id === "account");
+    await active.waitForFunction(() => window.accountClicks === 1);
     assert.deepEqual(
       await active.evaluate(() => [window.focuses, window.clicks, window.submits]),
-      [1, 0, 0],
+      [1, 1, 0],
     );
-    console.log("PASS foreground document receives one focus event without input");
+    console.log("PASS foreground document receives one trusted click without submission");
     await show.locator("button").click();
     assert.equal((await cancel).result?.outcome, "cancelled");
     await show.waitFor({ state: "hidden" });
@@ -245,9 +256,34 @@ async function run() {
     assert.equal((await assist("/ambiguous")).result?.note, "ambiguous");
     assert.equal(await active.evaluate(() => window.focuses), 0);
     await goto("/trap");
-    assert.equal((await assist("/trap")).result?.note, "focus_failed");
+    assert.equal((await assist("/trap")).result?.note, "blocked");
     assert.equal(await active.evaluate(() => window.focuses), 0);
     console.log("PASS ambiguous and occluded fields do not receive focus");
+    // Serve both Aliyun origins from the fixture. Do not contact Aliyun or a real profile.
+    await browser.route(/^https:\/\/(?:account|passport)\.aliyun\.com\//, async (route) => {
+      const url = new URL(route.request().url());
+      const body =
+        url.hostname === "account.aliyun.com"
+          ? '<style>iframe{margin:130px;width:550px;height:280px;border:3px solid}</style>' +
+            '<iframe src="' + aliFrame + '?fixture=1"></iframe>'
+          : '<form style="margin:35px"><input id="fm-login-id" name="fm-login-id"><input type="password"></form>' +
+            '<script>window.trustedAccounts=0;window.submits=0;document.addEventListener("click",e=>{if(e.isTrusted&&e.target.id==="fm-login-id")trustedAccounts++});document.addEventListener("submit",e=>{submits++;e.preventDefault()});</script>';
+      await route.fulfill({ contentType: "text/html", body });
+    });
+    await active.goto(aliyun + "?fixture=1");
+    const ali = rpc("tool.request_help", {
+      session_id, tab_id, timeout_ms: 9000, prompt: "登录测试",
+      targets: [
+        { selector: ["pagehand:login:v1", aliyun, origin + "/done", "#signed-in"].join("|") },
+      ],
+    });
+    const frame = active.frames().find((child) => child.url().startsWith(aliFrame));
+    assert(frame);
+    await frame.waitForFunction(() => window.trustedAccounts === 1);
+    assert.equal(await frame.evaluate(() => window.submits), 0);
+    await goto("/done");
+    assert.equal((await ali).result?.outcome, "completed");
+    console.log("PASS one trusted click in the Aliyun cross-origin fixture; no credential input or submit");
     await goto("/login");
     const wrong = await rpc("tool.request_help", {
       session_id,

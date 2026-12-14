@@ -37,7 +37,7 @@ import {
   isInputPassthroughMessage,
 } from "@/lib/input-passthrough-bridge";
 import { getControlHintsHidden, STORAGE_KEYS } from "@/lib/instance-id";
-import { LOGIN_STEP, type LoginMessage, type LoginState } from "@/lib/login-assist";
+import { LOGIN_STEP, type LoginMessage, type LoginReply } from "@/lib/login-assist";
 import {
   isOverlayAgentOverlayResetMessage,
   isOverlayAgentStateMessage,
@@ -340,7 +340,7 @@ export default defineContentScript({
           | HelpAckMessage
           | CaptureSuppressAck
           | InputPassthroughAck
-          | LoginState,
+          | LoginReply,
       ) => void,
     ) => {
       if (

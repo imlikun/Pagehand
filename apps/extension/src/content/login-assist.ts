@@ -1,9 +1,15 @@
 import {
+  aliyunLoginFrame,
   LOGIN_CANCEL,
+  LOGIN_FRAME_STEP,
   LOGIN_STEP,
+  type LoginFrameMessage,
   type LoginMessage,
   type LoginPlan,
+  type LoginPoint,
+  type LoginReply,
   type LoginState,
+  matchesLoginRoute,
 } from "@/lib/login-assist";
 import type { OverlayController } from "./overlay-controller";
 
@@ -77,14 +83,36 @@ function editable(input: HTMLInputElement): boolean {
 interface Probe {
   state: LoginState;
   input?: HTMLInputElement;
+  frame?: HTMLIFrameElement;
 }
 
-export function inspectLogin(plan: LoginPlan): Probe {
+function findLoginFrames(plan: LoginPlan): HTMLIFrameElement[] {
+  const route = aliyunLoginFrame(plan);
+  if (!route) return [];
+  return Array.from(document.querySelectorAll("iframe")).filter(
+    (frame) => visible(frame) && matchesLoginRoute(frame.src, route),
+  );
+}
+
+export function inspectLogin(plan: LoginPlan, inFrame = false): Probe {
   const { origin, pathname } = window.location;
-  if (window !== window.top || (origin !== plan.login.origin && origin !== plan.goal.origin))
+  if (inFrame) {
+    const frameRoute = aliyunLoginFrame(plan);
+    if (
+      !frameRoute ||
+      window === window.top ||
+      window.parent !== window.top ||
+      !matchesLoginRoute(window.location.href, frameRoute)
+    )
+      return { state: "outside" };
+  } else if (
+    window !== window.top ||
+    (origin !== plan.login.origin && origin !== plan.goal.origin)
+  ) {
     return { state: "outside" };
-  const atLogin = origin === plan.login.origin && pathname === plan.login.path;
-  const atGoal = origin === plan.goal.origin && pathname === plan.goal.path;
+  }
+  const atLogin = inFrame || (origin === plan.login.origin && pathname === plan.login.path);
+  const atGoal = !inFrame && origin === plan.goal.origin && pathname === plan.goal.path;
   if (!atLogin && !atGoal) return { state: "pending" };
   const inputs = Array.from(document.querySelectorAll("input")).filter(visible);
   const passwords = inputs.filter(
@@ -96,8 +124,12 @@ export function inspectLogin(plan: LoginPlan): Probe {
       !el.matches(CHALLENGE) &&
       !el.matches('[autocomplete~="current-password" i]') &&
       (el.matches('[autocomplete~="username" i]') ||
+        (inFrame &&
+          el.matches('input[name="fm-login-id"],input#fm-login-id') &&
+          passwords.some((pw) => pw.form === el.form)) ||
         (el.matches(ACCOUNT) && passwords.some((pw) => pw.form === el.form))),
   );
+  const frames = inFrame ? [] : findLoginFrames(plan);
   const challenge =
     inputs.some((input) => input.matches(CHALLENGE)) ||
     Array.from(
@@ -108,6 +140,7 @@ export function inspectLogin(plan: LoginPlan): Probe {
     !challenge &&
     !passwords.length &&
     !candidates.length &&
+    !frames.length &&
     document.readyState === "complete"
   ) {
     const markers = document.querySelectorAll(plan.marker);
@@ -121,12 +154,16 @@ export function inspectLogin(plan: LoginPlan): Probe {
   if (!atLogin) return { state: "pending" };
   if (
     atGoal &&
-    candidates.length &&
+    (candidates.length || frames.length) &&
     Array.from(document.querySelectorAll(plan.marker)).some(visible)
   )
     return { state: "blocked" };
   if (challenge || passwords.length > 1) return { state: "blocked" };
   const usable = candidates.filter(editable);
+  if (frames.length) {
+    if (usable.length || frames.length !== 1) return { state: "ambiguous" };
+    return { state: "framed", frame: frames[0] };
+  }
   if (usable.length > 1) return { state: "ambiguous" };
   if (usable.length !== 1) return { state: "pending" };
   const input = usable[0];
@@ -134,30 +171,59 @@ export function inspectLogin(plan: LoginPlan): Probe {
   return { state: "login", input };
 }
 
-function focusAccount(plan: LoginPlan, input: HTMLInputElement): LoginState {
-  // Chrome can keep keyboard focus in its address bar after switching windows.
-  // The worker verifies the focused window and selected tab separately.
-  if (document.visibilityState !== "visible") return "blocked";
+function acceptsPointer(element: Element): boolean {
   const current = document.activeElement;
+  return (
+    document.visibilityState === "visible" &&
+    (!current ||
+      current === element ||
+      !current.matches("input,textarea,select,[contenteditable=true]"))
+  );
+}
+
+function hitPoint(element: Element, x: number, y: number): LoginReply {
+  if (!acceptsPointer(element) || document.elementFromPoint(x, y) !== element) return "blocked";
+  return { x, y };
+}
+
+function accountPoint(input: HTMLInputElement): LoginReply {
+  const box = input.getBoundingClientRect();
+  return hitPoint(input, box.left + box.width / 2, box.top + box.height / 2);
+}
+
+function framePointInPage(frame: HTMLIFrameElement, point: LoginPoint): LoginReply {
+  const box = frame.getBoundingClientRect();
+  // Translate a direct child viewport only when CSS has not changed its geometry.
+  const style = getComputedStyle(frame);
   if (
-    current &&
-    current !== input &&
-    current.matches("input,textarea,select,[contenteditable=true]")
+    Math.abs(box.width - frame.offsetWidth) > 1 ||
+    Math.abs(box.height - frame.offsetHeight) > 1 ||
+    ["padding-left", "padding-right", "padding-top", "padding-bottom"].some(
+      (key) => Number.parseFloat(style.getPropertyValue(key)) > 0,
+    ) ||
+    point.x < 0 ||
+    point.x >= frame.clientWidth ||
+    point.y < 0 ||
+    point.y >= frame.clientHeight
   )
     return "blocked";
-  input.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-  const box = input.getBoundingClientRect();
-  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-  if (hit !== input || inspectLogin(plan).input !== input || document.visibilityState !== "visible")
-    return "blocked";
-  // Leave Chrome's picker, authentication, account choice and submit to the user.
-  if (current !== input) input.focus({ preventScroll: true });
-  return document.activeElement === input &&
-    input.isConnected &&
-    window.location.origin === plan.login.origin &&
-    window.location.pathname === plan.login.path
-    ? "focused"
-    : "blocked";
+  for (let node: HTMLElement | null = frame; node; node = node.parentElement) {
+    if (getComputedStyle(node).transform !== "none") return "blocked";
+  }
+  return hitPoint(
+    frame,
+    box.left + frame.clientLeft + point.x,
+    box.top + frame.clientTop + point.y,
+  );
+}
+
+export function receiveLoginFrame(message: LoginFrameMessage): LoginReply {
+  if (message.type !== LOGIN_FRAME_STEP) return "blocked";
+  const { input, state } = inspectLogin(message.plan, true);
+  if (!input || !acceptsPointer(input)) return input ? "blocked" : state;
+  if (message.action === "prepare")
+    input.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  return accountPoint(input);
 }
 
 export function loginContent(overlays: OverlayController, render: () => void) {
@@ -171,7 +237,7 @@ export function loginContent(overlays: OverlayController, render: () => void) {
     activeId = undefined;
     render();
   };
-  const receive = (message: LoginMessage): LoginState => {
+  const receive = (message: LoginMessage): LoginReply => {
     const { id } = message;
     if (message.type !== LOGIN_STEP || !id || window !== window.top) return "blocked";
     if (message.action === "clear") {
@@ -190,12 +256,24 @@ export function loginContent(overlays: OverlayController, render: () => void) {
       return "busy";
     const result = inspectLogin(message.plan);
     if (message.action === "inspect" || result.state === "outside") return result.state;
-    if (message.action === "focus" && !result.input) return "blocked";
+    if (message.action === "point") {
+      if (activeId !== id) return "blocked";
+      if (result.input && !message.framePoint) return accountPoint(result.input);
+      if (result.frame && message.framePoint)
+        return framePointInPage(result.frame, message.framePoint);
+      return "blocked";
+    }
+    if (message.action === "prepare") {
+      const target = result.input ?? result.frame;
+      if (!target || !acceptsPointer(target)) return "blocked";
+      target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    }
     // A lost background connection must not leave an old login prompt behind.
     window.clearTimeout(expiry);
     expiry = window.setTimeout(clear, 4500);
     const showPicker =
-      result.state === "login" && window.location.origin === message.plan.login.origin;
+      (result.state === "login" || result.state === "framed") &&
+      window.location.origin === message.plan.login.origin;
     const title = showPicker ? message.plan.login.origin : "等待返回目标页面";
     if (
       snapshot.activeHelp?.id !== id ||
@@ -209,7 +287,7 @@ export function loginContent(overlays: OverlayController, render: () => void) {
         loginField: result.input,
         title,
         prompt: showPicker
-          ? "请核对地址栏，选择 Chrome 保存的账号并确认登录。若没有列表，点一下橙框。"
+          ? "请核对地址栏，再从浏览器的列表选账号并登录。列表没弹出时，直接点一下账号框。"
           : "请按网站提示完成验证。返回目标页面后，任务会自动继续。",
         selectors: [],
         onContinue: () => {},
@@ -221,7 +299,10 @@ export function loginContent(overlays: OverlayController, render: () => void) {
       });
       render();
     }
-    if (message.action === "focus" && result.input) return focusAccount(message.plan, result.input);
+    // Rendering the handoff first removes Pagehand's own full-page control
+    // overlay. A site overlay or the login banner can still block the hit.
+    if (message.action === "prepare" && result.input && typeof accountPoint(result.input) === "string")
+      return "blocked";
     return result.state;
   };
   return { receive, clear };

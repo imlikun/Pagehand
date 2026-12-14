@@ -20,9 +20,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $previousAutoStart = $env:BSK_AUTO_START
 $binDir = Join-Path $env:USERPROFILE '.local\bin'
-$client = Join-Path $binDir 'ph.exe'
+$client = Join-Path $binDir 'ph.ps1'
 if (-not (Test-Path -LiteralPath $client -PathType Leaf)) {
-    $client = Join-Path $binDir 'ph.ps1'
+    $client = Join-Path $binDir 'ph.exe'
 }
 
 function Test-PagehandPublicRoute([string] $Address) {
@@ -55,7 +55,7 @@ function Invoke-PagehandLogin {
     if ($sessionInfo.interaction.request_help -cne 'enabled') { return 'disabled' }
     $browsers = @(Invoke-PagehandLocalClient @('browsers') | Where-Object { $_.instance_id -ceq $sessionInfo.browser_instance_id })
     if ($browsers.Count -ne 1 -or $browsers[0].unresponsive) { return 'unavailable' }
-    if ($browsers[0].extension_version -cne '0.3.5') { return 'extension_required' }
+    if ($browsers[0].extension_version -cne '0.3.6') { return 'extension_required' }
 
     $target = "pagehand:login:v1|$Login|$ReturnTo|$Ready"
     $answer = Invoke-PagehandLocalClient @('request-help','--session',$Session,'--tab-id',"$TabId",

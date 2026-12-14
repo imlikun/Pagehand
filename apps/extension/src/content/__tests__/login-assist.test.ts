@@ -73,19 +73,25 @@ describe("login fields", () => {
     }
     const ui = new OverlayController();
     const client = loginContent(ui, () => {});
-    expect(client.receive({ type: LOGIN_STEP, id: "test", action: "focus", plan })).toBe("focused");
-    expect(document.activeElement).toBe(nodes[0]);
+    expect(client.receive({ type: LOGIN_STEP, id: "test", action: "prepare", plan })).toBe("login");
+    expect(client.receive({ type: LOGIN_STEP, id: "test", action: "point", plan })).toEqual({
+      x: 75,
+      y: 19,
+    });
+    expect(document.activeElement).not.toBe(nodes[0]);
     expect(client.receive({ type: LOGIN_STEP, id: "test", action: "watch", plan })).toBe("login");
     expect(reads).not.toHaveBeenCalled();
     expect(onClick).not.toHaveBeenCalled();
     client.clear();
     expect(ui.snapshot().activeHelp).toBeNull();
   });
-  it("does not focus a field when the tab is in the background", () => {
+  it("does not expose a click point when the tab is in the background", () => {
     mount("/login", login);
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     const client = loginContent(new OverlayController(), () => {});
-    expect(client.receive({ type: LOGIN_STEP, id: "test", action: "focus", plan })).toBe("blocked");
+    expect(client.receive({ type: LOGIN_STEP, id: "test", action: "prepare", plan })).toBe(
+      "blocked",
+    );
     expect(document.activeElement).not.toBe(document.querySelector("input"));
     client.clear();
   });
